@@ -1,0 +1,443 @@
+=== insertion-sort | Sorting | Insertion sort | 147 Insertion Sort List
+naive: This is the simple O(n²) sort. It is still the fastest choice for very small or nearly sorted input, so library sorts use it for short runs.
+idea: The left part is always sorted. Take the next number and shift larger ones right until its place opens up.
+use: Nearly sorted or very small input | Items arrive one at a time and must stay sorted
+time: O(n²) | Worst and average case. O(n) if the input is already sorted.
+space: O(1) | In place, and stable.
+trap: Save the value first. Shifting overwrites its original slot.
+also: 912 Sort an Array; 88 Merge Sorted Array
+in: nums=[5,2,4,6,1,3] => [1,2,3,4,5,6]
+in: nums=[1,2,4,3] => [1,2,3,4]
+vars: -nums i j x
+view: row('nums',nums,{bars:nums.every(v=>v>=0),flip:true,p:{i,gap:j===undefined?undefined:j+1},c:k=>k===j+1?'on':k<=i?'win':''})
+call: insertionSort(nums)
+code:
+function insertionSort(nums: number[]): number[] {
+  for (let i = 1; i < nums.length; i++) {
+    const x = nums[i];
+    let j = i - 1;   //@ Take ${x} out. Everything left of index ${i} is sorted.
+    while (j >= 0 && nums[j] > x) {
+      nums[j + 1] = nums[j];
+      j--;   //@ ${nums[j + 2]} > ${x}, so shift it right.
+    }
+    nums[j + 1] = x;   //@ Put ${x} at index ${j + 1}.
+  }
+  return nums;   //< Sorted.
+}
+=== merge-sort | Sorting | Merge sort | 912 Sort an Array
+naive: Insertion sort: O(n²).
+idea: An array of one element is sorted. Merging two sorted halves takes linear time because the next smallest element is always at the front of one of them. Halving gives log n levels.
+use: You need a guaranteed O(n log n) or a stable sort | Sorting linked lists, or counting inversions during the merge
+time: O(n log n) | log n levels with n work each, in every case.
+space: O(n) | Buffers for the halves.
+ds: calls = Recursion tree; out Array
+trap: Use <= when comparing, so equal elements keep their order (stable).
+also: 148 Sort List; 315 Count of Smaller Numbers After Self; 493 Reverse Pairs; 88 Merge Sorted Array
+in: nums=[5,2,4,7,1,3,2] => [1,2,2,3,4,5,7]
+check: nums.length<=8 || 'Up to 8 numbers, so the tree stays readable'
+vars: -nums i j left right out
+view: calls(T,{w:54}), row('left',left,{p:{i}, c:k=>k===i?'on':k<i?'dim':''}), row('right',right,{p:{j},c:k=>k===j?'on':k<j?'dim':''}), items('out',out,{c:()=>'ok'})
+call: mergeSort(nums)
+code:
+function mergeSort(nums: number[]): number[] {
+  //! enter(T, '[' + nums + ']');
+  if (nums.length <= 1) {
+    return nums;   //< [${nums}] has ${nums.length} element(s), so it is already sorted. //! leave(T);
+  }
+  const mid = nums.length >> 1;   //@ Split [${nums}] into [${nums.slice(0, mid)}] and [${nums.slice(mid)}].
+  const left = mergeSort(nums.slice(0, mid));
+  const right = mergeSort(nums.slice(mid));   //@ Both halves are sorted. Merge [${left}] and [${right}].
+
+  const out: number[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < left.length && j < right.length) {
+    if (left[i] <= right[j]) {
+      out.push(left[i++]);   //@ Take ${left[i - 1]} from the left half.
+    } else {
+      out.push(right[j++]);   //@ Take ${right[j - 1]} from the right half.
+    }
+  }
+  while (i < left.length) out.push(left[i++]);
+  while (j < right.length) out.push(right[j++]);   //@ Copy what remains. Merged: [${out}]. //! T.cur.label = '[' + out + ']'; leave(T);
+  return out;
+}
+=== quick-sort | Sorting | Quicksort | 912 Sort an Array
+naive: Insertion sort: O(n²).
+idea: Pick a pivot and move smaller values to its left. The pivot is now in its final place, and the two sides can be sorted on their own.
+use: Fast in-place sorting when average time matters | The partition step alone, for selection problems
+time: O(n log n) | On average. O(n²) in the worst case: a sorted array with the last element as pivot, or many equal values.
+space: O(log n) | Call stack on average; O(n) in the worst case.
+ds: call stack = Call stack
+trap: Choose a random pivot to avoid the sorted-input worst case. This version uses the last element so the steps are easy to follow.
+also: 215 Kth Largest Element; 75 Sort Colors; 973 K Closest Points to Origin
+in: nums=[6,3,8,1,9,2,5] => [1,2,3,5,6,8,9]
+vars: -nums lo hi pivot store i p
+view: row('nums',nums,{bars:nums.every(v=>v>=0),flip:true,p:{lo,store,i,hi},c:k=>T.fix.has(k)?'ok':k===i?'on':k===hi?'cmp':k<lo||k>hi?'dim':k<store?'win':''}), stack(T0(T))
+setup: T.fix = new Set(); T.c = {};
+call: quickSort(nums)
+code:
+function quickSort(nums: number[], lo = 0, hi = nums.length - 1): number[] {
+  if (lo >= hi) return nums;   //! if (lo === hi) T.fix.add(lo);
+  //! enter(T.c, 'sort(' + lo + ', ' + hi + ')');
+  const pivot = nums[hi];
+  let store = lo;   //@ Sort indices ${lo}–${hi}. The pivot is the last value, ${pivot}.
+  for (let i = lo; i < hi; i++) {
+    if (nums[i] < pivot) {   //@ ${nums[i]} < ${pivot}: it belongs on the left.
+      [nums[store], nums[i]] = [nums[i], nums[store]];
+      store++;   //@ Swap it to index ${store - 1}. Smaller values now fill ${lo}–${store - 1}.
+    } else {   //@ ${nums[i]} ≥ ${pivot}: leave it.
+    }
+  }
+  [nums[store], nums[hi]] = [nums[hi], nums[store]];   //! T.fix.add(store);   //@ Put the pivot at index ${store}. That is its final place.
+  quickSort(nums, lo, store - 1);
+  quickSort(nums, store + 1, hi);
+  //! leave(T.c);
+  return nums;   //< Indices ${lo}–${hi} are sorted.
+}
+=== quickselect | Sorting | Quickselect | 215 Kth Largest Element in an Array
+naive: Sort everything: O(n log n).
+idea: After one partition the pivot's index is final. If that is the index you want, stop. Otherwise the answer is on one known side, so ignore the other.
+use: K-th largest or smallest, or the median, once | You may reorder the array
+time: O(n) | On average: n + n/2 + n/4 + … ≈ 2n. O(n²) in the worst case, which a random pivot makes unlikely.
+space: O(1) | A loop, no recursion.
+trap: The k-th largest is at index n − k in ascending order, not k.
+also: 973 K Closest Points to Origin; 347 Top K Frequent Elements; 324 Wiggle Sort II
+in: nums=[3,2,1,5,6,4]; k=2 => 5
+in: nums=[7,10,4,3,20,15]; k=4 => 7
+check: k>=1&&k<=nums.length || 'k must be between 1 and the length of nums'
+vars: -nums k target lo hi pivot store i
+view: row('nums',nums,{bars:nums.every(v=>v>=0),flip:true,p:{lo,store,i,hi,target},c:j=>j===i?'on':T.f===j?'ok':j<lo||j>hi?'dim':j<store?'win':''})
+call: findKthLargest(nums, k)
+code:
+function findKthLargest(nums: number[], k: number): number {
+  const target = nums.length - k;
+  let lo = 0;
+  let hi = nums.length - 1;   //@ Number ${k} from the top sits at index ${nums.length} − ${k} = ${target} once sorted.
+  while (true) {
+    const pivot = nums[hi];
+    let store = lo;   //! T.f = undefined;   //@ Partition indices ${lo}–${hi} around ${pivot}.
+    for (let i = lo; i < hi; i++) {
+      if (nums[i] < pivot) {
+        [nums[store], nums[i]] = [nums[i], nums[store]];
+        store++;   //@ ${nums[store - 1]} < ${pivot}: move it to the left part.
+      }
+    }
+    [nums[store], nums[hi]] = [nums[hi], nums[store]];   //! T.f = store;   //@ The pivot ${pivot} lands at index ${store}, its final place.
+    if (store === target) {
+      return nums[store];   //< That is the index we want. The answer is ${nums[store]}.
+    }
+    if (store < target) lo = store + 1;
+    else hi = store - 1;   //@ Index ${target} is to the ${T.f < target ? 'right' : 'left'}. Continue with ${lo}–${hi} only.
+  }
+}
+=== heap-sort | Sorting | Heapsort | 912 Sort an Array
+naive: Find the maximum again and again: O(n²).
+idea: Turn the array into a max-heap. Then swap the maximum with the last item, shrink the heap by one and repair it. The sorted part grows from the right in the same array.
+use: Guaranteed O(n log n) with O(1) extra space | You want to understand heapify
+time: O(n log n) | n removals at O(log n) each. Building the heap is only O(n).
+space: O(1) | In place. Not stable.
+ds: nums Max-heap (array)
+trap: Build from the last parent down to index 0. Starting at the top does not produce a heap.
+also: 215 Kth Largest Element; 1046 Last Stone Weight; 703 Kth Largest Element in a Stream
+in: nums=[4,10,3,5,1,8] => [1,3,4,5,8,10]
+vars: -nums i end size child
+view: heapTree('as a tree',nums,{c:k=>k>=T.end?'ok':k===i?'on':k===child?'cmp':''}), row('nums',nums,{flip:true,c:k=>k>=T.end?'ok':k===i?'on':k===child?'cmp':''})
+setup: T.end = nums.length;
+call: heapSort(nums)
+code:
+function siftDown(nums: number[], i: number, size: number): void {
+  while (2 * i + 1 < size) {
+    let child = 2 * i + 1;
+    if (child + 1 < size && nums[child + 1] > nums[child]) child++;   //@ The larger child of index ${i} (${nums[i]}) is ${nums[child]} at index ${child}.
+    if (nums[i] >= nums[child]) return;
+    [nums[i], nums[child]] = [nums[child], nums[i]];   //@ ${nums[child]} < ${nums[i]}: swap them.
+    i = child;
+  }
+}
+
+function heapSort(nums: number[]): number[] {
+  for (let i = (nums.length >> 1) - 1; i >= 0; i--) {
+    siftDown(nums, i, nums.length);   //< Build the heap: repair the subtree at index ${i}.
+  }
+  for (let end = nums.length - 1; end > 0; end--) {
+    [nums[0], nums[end]] = [nums[end], nums[0]];   //! T.end = end;   //@ Move the maximum, ${nums[end]}, to index ${end}. It is final.
+    siftDown(nums, 0, end);
+  }   //! T.end = 0;
+  return nums;   //< Sorted in place.
+}
+=== bucket-sort | Sorting | Bucket sort by count | 347 Top K Frequent Elements
+naive: Count, then sort by count: O(n log n).
+idea: A count is never larger than n. So use the count as an array index: put each number in the bucket for its count and read the buckets from the high end. No comparisons are needed.
+use: The sort key is a small integer | Top K by frequency in linear time
+time: O(n) | Count, fill buckets, read buckets.
+space: O(n) | The map and n + 1 buckets.
+ds: counts Hash map; buckets Array of arrays
+trap: Make n + 1 buckets. A number that fills the whole array has count n.
+also: 451 Sort Characters By Frequency; 692 Top K Frequent Words; 164 Maximum Gap; 1122 Relative Sort Array
+in: nums=[1,1,1,2,2,3]; k=2 => [1,2]
+in: nums=[4,4,5,5,6]; k=1 => [4]
+check: k>=1&&k<=new Set(nums).size || 'k must be between 1 and the number of different values'
+vars: -nums k x num count c counts buckets out
+view: row('nums',nums,{c:i=>i===T.i?'on':i<T.i?'dim':''}), kv('counts',counts,{hot:num===undefined?x:num,note:'number → count'}), row('buckets',buckets&&buckets.map(b=>b.length?b.join(' '):''),{c:i=>i===c||i===count?'on':'',note:'index = count'}), items('out',out)
+setup: T.i = -1;
+call: topKFrequent(nums, k)
+code:
+function topKFrequent(nums: number[], k: number): number[] {
+  const counts = new Map<number, number>();
+  for (const x of nums) {   //! T.i++;
+    counts.set(x, (counts.get(x) ?? 0) + 1);   //@ ${x} has been seen ${counts.get(x)} time(s).
+  }
+  const buckets: number[][] = Array.from({ length: nums.length + 1 }, () => []);
+  for (const [num, count] of counts) {
+    buckets[count].push(num);   //@ ${num} appears ${count} time(s): put it in bucket ${count}.
+  }
+  const out: number[] = [];
+  for (let c = buckets.length - 1; out.length < k; c--) {
+    out.push(...buckets[c]);   //@ Bucket ${c} ${buckets[c].length ? `holds [${buckets[c]}]. Take them.` : 'is empty.'}
+  }
+  return out.slice(0, k);   //< The ${k} most frequent.
+}
+=== expand-center | Strings | Expand around the center | 5 Longest Palindromic Substring
+naive: Check every substring: O(n³).
+idea: A palindrome mirrors around its center. There are only 2n − 1 centers: each character, and each gap between two characters. Grow outward from each while both sides match.
+use: Palindromic substrings | O(1) space instead of an O(n²) table
+time: O(n²) | 2n − 1 centers, each expanding up to n / 2 steps.
+space: O(1) | Indices only.
+trap: Test both odd (i, i) and even (i, i + 1) centers. Odd only misses "bb".
+also: 647 Palindromic Substrings; 131 Palindrome Partitioning; 214 Shortest Palindrome
+in: s="babad" => "bab"
+in: s="cbbd" => "bb"
+vars: -s left right best
+view: row('s',s,{p:{left,right},c:j=>(j===left||j===right)?(s[left]===s[right]?'on':'bad'):j>left&&j<right?'win':''}), best===undefined?'':items('best',[best])
+call: longestPalindrome(s)
+code:
+function longestPalindrome(s: string): string {
+  let best = '';
+  for (let i = 0; i < s.length; i++) {
+    for (const start of [i, i + 1]) { // odd center, even center
+      let left = i;
+      let right = start;   //@ ${left === right ? `Center on "${s[i]}" at index ${i}.` : `Center on the gap between index ${i} and ${i + 1}.`}
+      while (left >= 0 && right < s.length && s[left] === s[right]) {
+        left--;
+        right++;   //@ "${s[left + 1]}" and "${s[right - 1]}" match. "${s.slice(left + 1, right)}" is a palindrome. Expand.
+      }
+      const found = s.slice(left + 1, right);
+      if (found.length > best.length) {
+        best = found;   //@ "${found}" is the longest so far.
+      }
+    }
+  }
+  return best;   //< The longest is "${best}".
+}
+=== kmp | Strings | KMP string matching | 28 Find the Index of the First Occurrence
+naive: Try the pattern at every position and restart after a mismatch: O(n · m).
+idea: After a mismatch, the matched part tells you what the text just contained. lps[k] is the longest proper prefix of the pattern that is also a suffix of its first k + 1 characters, so you can continue from there and never re-read the text.
+use: Find a pattern in a long text with a guaranteed linear time | Repeated structure inside a string
+time: O(n + m) | j rises at most n times in total, so it can fall at most n times.
+space: O(m) | The lps table.
+ds: lps Array
+trap: On a mismatch with j > 0, set j = lps[j − 1] and keep i where it is.
+also: 459 Repeated Substring Pattern; 214 Shortest Palindrome; 1392 Longest Happy Prefix
+in: text="ababcababd"; pattern="ababd" => 5
+in: text="aaab"; pattern="ac" => -1
+check: pattern.length>0 || 'The pattern cannot be empty'
+vars: -text -pattern i j len lps
+view: len===undefined?row('text',text,{p:{i},c:x=>x===i?(text[i]===pattern[j]?'on':'bad'):between(x,i-j,i-1)?'ok':''}):'', row('pattern',pattern,{p:len===undefined?{j}:{i,len},c:x=>len===undefined?(x===j?(text[i]===pattern[j]?'on':'bad'):x<j?'ok':''):(x===i?'on':x===len?'cmp':'')}), row('lps',lps)
+call: strStr(text, pattern)
+code:
+function buildLps(pattern: string): number[] {
+  const lps: number[] = new Array(pattern.length).fill(0);
+  let len = 0; // length of the prefix matched so far
+  for (let i = 1; i < pattern.length; i++) {   //@ Compare "${pattern[i]}" at index ${i} with "${pattern[len]}" at index ${len}.
+    while (len > 0 && pattern[i] !== pattern[len]) {
+      len = lps[len - 1];   //@ No match. Fall back to the next shorter prefix: len = ${len}.
+    }
+    if (pattern[i] === pattern[len]) len++;
+    lps[i] = len;   //@ lps[${i}] = ${len}${len ? `: "${pattern.slice(0, len)}" is both a prefix and a suffix of "${pattern.slice(0, i + 1)}".` : ': no prefix repeats here.'}
+  }
+  return lps;
+}
+
+function strStr(text: string, pattern: string): number {
+  const lps = buildLps(pattern);
+  let j = 0; // characters of the pattern matched
+  for (let i = 0; i < text.length; i++) {   //@ text[${i}] = "${text[i]}" against pattern[${j}] = "${pattern[j]}".
+    while (j > 0 && text[i] !== pattern[j]) {
+      j = lps[j - 1];   //@ Mismatch. ${j ? `The first ${j} character(s) of the pattern still fit, so continue from there.` : 'Nothing carries over. Start the pattern again.'}
+    }
+    if (text[i] === pattern[j]) j++;
+    if (j === pattern.length) {
+      return i - j + 1;   //< All ${j} characters matched. The match starts at ${i} − ${j} + 1 = ${i - j + 1}.
+    }
+  }
+  return -1;   //< The pattern does not occur.
+}
+=== rolling-hash | Strings | Rolling hash (Rabin-Karp) | 187 Repeated DNA Sequences
+naive: Store every substring of length k in a set: O(n · k) time and space.
+idea: Treat a window of k letters as a number. Sliding by one removes the leading digit and appends a new one, both in O(1), so each window costs O(1) instead of O(k).
+use: Compare many substrings of the same length | Duplicate substrings, or matching several patterns
+time: O(n) | One O(1) update per window. Copying each reported substring adds O(k).
+space: O(n) | One hash per window.
+ds: seen Hash map
+trap: With 4 letters and k ≤ 26 the number stays exact in JavaScript. With more, take it modulo a prime and compare the strings when hashes are equal.
+also: 1044 Longest Duplicate Substring; 28 Find the Index of the First Occurrence; 718 Maximum Length of Repeated Subarray
+in: s="ACGACGTAC"; k=3 => ["ACG"]
+in: s="AAAAA"; k=2 => ["AA"]
+check: /^[ACGT]+$/.test(s)&&k>=1&&k<=s.length&&k<=10 || 'Use the letters A, C, G, T and k from 1 to the length of s'
+vars: -s k i hash seen out
+view: row('s',s,{p:{i},c:j=>j===i?'on':j>i-k&&j<i?'win':''}), kv('seen',seen,{hot:hash,note:'hash → times seen'}), items('out',out)
+call: findRepeated(s, k)
+code:
+function findRepeated(s: string, k: number): string[] {
+  const digit: Record<string, number> = { A: 0, C: 1, G: 2, T: 3 };
+  const lead = 4 ** (k - 1); // place value of the first letter
+  const seen = new Map<number, number>();
+  const out: string[] = [];
+  let hash = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (i >= k) {
+      hash -= digit[s[i - k]] * lead;   //@ "${s[i - k]}" leaves: subtract ${digit[s[i - k]]} × ${lead}. hash = ${hash}.
+    }
+    hash = hash * 4 + digit[s[i]];   //@ "${s[i]}" enters: multiply by 4, add ${digit[s[i]]}. hash = ${hash}.
+    if (i >= k - 1) {
+      const times = (seen.get(hash) ?? 0) + 1;
+      seen.set(hash, times);   //@ Window "${s.slice(i - k + 1, i + 1)}" has hash ${hash}, seen ${times} time(s).
+      if (times === 2) {
+        out.push(s.slice(i - k + 1, i + 1));   //@ Second time: report it once.
+      }
+    }
+  }
+  return out;   //< ${out.length} repeated substring(s).
+}
+=== xor | Bits and math | XOR cancellation | 136 Single Number
+naive: Count with a map: O(n) extra space.
+idea: x ^ x = 0 and x ^ 0 = x, and the order does not matter. XOR everything and all pairs vanish, leaving the number that has no partner.
+use: Everything appears twice except one | Find a missing number without extra space or overflow
+time: O(n) | One pass.
+space: O(1) | One number.
+trap: It only works for even counts. For "three times except one", count each bit modulo 3 (LC 137).
+also: 268 Missing Number; 260 Single Number III; 389 Find the Difference; 137 Single Number II
+in: nums=[4,1,2,1,2] => 4
+in: nums=[7] => 7
+check: nums.every(v=>v>=0&&v<256) || 'Use numbers from 0 to 255'
+vars: -nums i acc
+view: row('nums',nums,{p:{i},c:j=>j===i?'on':j<i?'dim':''}), i===undefined?'':bits('nums[i]',nums[i],8,{c:b=>((nums[i]>>(7-b))&1)?'on':''}), bits('acc',acc||0,8,{c:b=>(((acc||0)>>(7-b))&1)?'ok':''})
+call: singleNumber(nums)
+code:
+function singleNumber(nums: number[]): number {
+  let acc = 0;
+  for (let i = 0; i < nums.length; i++) {
+    //! T.o = acc;
+    acc ^= nums[i];   //@ ${T.o} ^ ${nums[i]} = ${acc}. Bits that differ become 1, bits that are equal become 0.
+  }
+  return acc;   //< Every pair cancelled. ${acc} is left.
+}
+=== clear-lowest-bit | Bits and math | Clear the lowest set bit | 191 Number of 1 Bits
+naive: Check all 32 bits one by one.
+idea: n − 1 flips the lowest 1 and every 0 after it. So n & (n − 1) removes exactly that 1 and leaves the rest alone. Count how often you can do it.
+use: Count set bits | Test for a power of two: n & (n − 1) is 0
+time: O(set bits) | One loop per 1-bit, at most 32.
+space: O(1) | One counter.
+trap: JavaScript bit operators use signed 32-bit integers. Use >>> 0 to read a result as unsigned.
+also: 231 Power of Two; 338 Counting Bits; 461 Hamming Distance; 201 Bitwise AND of Numbers Range
+in: n=172 => 4
+in: n=128 => 1
+check: n>=0&&n<=255 || 'n from 0 to 255'
+vars: n count
+view: ((m) => bits('n',m,8,{c:b=>((m>>(7-b))&1)?'on':''}) + (m>0?bits('n − 1',m-1,8,{c:b=>(((m-1)>>(7-b))&1)?'cmp':''}) + bits('n & (n − 1)',m&(m-1),8,{c:b=>(((m&(m-1))>>(7-b))&1)?'ok':''}):''))(T.o??n)
+call: hammingWeight(n)
+code:
+function hammingWeight(n: number): number {
+  let count = 0;   //@ Count the 1s in ${n.toString(2)}.
+  while (n !== 0) {
+    //! T.o = n;
+    n &= n - 1;
+    count++;   //@ ${T.o} & ${T.o - 1} = ${n}. One 1-bit removed, ${count} so far.
+  }
+  return count;   //< No bits left: there were ${count}.
+}
+=== bitmask-subsets | Bits and math | Bitmask enumeration | 78 Subsets
+naive: Same amount of work as backtracking, without recursion.
+idea: Number the subsets from 0 to 2ⁿ − 1. In binary, bit i says whether nums[i] is included, so counting visits every subset once.
+use: n is at most about 20 | Use a set of used items as a DP key (bitmask DP)
+time: O(n · 2ⁿ) | 2ⁿ masks with n bits to check in each.
+space: O(1) | One integer, not counting the output.
+ds: mask Bitmask
+trap: 1 << 31 is negative in JavaScript. Keep n at 30 or below.
+also: 1286 Iterator for Combination; 847 Shortest Path Visiting All Nodes; 698 Partition to K Equal Sum Subsets; 473 Matchsticks to Square
+in: nums=[5,7,9] => [[],[5],[7],[5,7],[9],[5,9],[7,9],[5,7,9]]
+check: nums.length<=4 || 'Use at most 4 numbers'
+vars: -nums mask i subset out
+view: mask===undefined?'':bits('mask',mask,nums.length,{c:b=>nums.length-1-b===i?'on':(mask>>(nums.length-1-b))&1?'ok':''}), row('nums',nums,{c:j=>j===i?'on':(mask>>j)&1?'ok':''}), items('subset',subset), items('out',out,{t:v=>'['+v+']'})
+call: subsets(nums)
+code:
+function subsets(nums: number[]): number[][] {
+  const out: number[][] = [];
+  for (let mask = 0; mask < 1 << nums.length; mask++) {
+    const subset: number[] = [];   //@ Mask ${mask} is ${mask.toString(2).padStart(nums.length, '0')} in binary.
+    for (let i = 0; i < nums.length; i++) {
+      if (mask & (1 << i)) {
+        subset.push(nums[i]);   //@ Bit ${i} is 1, so include ${nums[i]}.
+      }
+    }
+    out.push(subset);   //@ Record [${subset}].
+  }
+  return out;   //< ${out.length} subsets.
+}
+=== sieve | Bits and math | Sieve of Eratosthenes | 204 Count Primes
+naive: Test each number by trial division: O(n√n).
+idea: Do not test numbers, cross them out. Each prime removes its multiples; whatever is never crossed out is prime.
+use: All primes below n | Smallest prime factor for many numbers
+time: O(n log log n) | Close to linear in practice.
+space: O(n) | One flag per number.
+ds: isPrime Array
+trap: Start crossing at p · p. Smaller multiples already have a smaller prime factor.
+also: 279 Perfect Squares; 1175 Prime Arrangements; 2523 Closest Prime Numbers in Range
+in: n=30 => 10
+in: n=2 => 0
+check: n>=0&&n<=60 || 'n from 0 to 60'
+vars: n p m isPrime
+view: isPrime?grid('isPrime',Array.from({length:Math.ceil(n/10)},(_,r)=>Array.from({length:Math.min(10,n-r*10)},(_,c)=>r*10+c)),{c:(r,c)=>{const v=r*10+c;return v===m?'bad':v===p?'on':!isPrime[v]?'dim':T.end||v<p?'ok':''},note:'grey = crossed out'}):''
+call: countPrimes(n)
+code:
+function countPrimes(n: number): number {
+  const isPrime: boolean[] = new Array(n).fill(true);
+  isPrime[0] = false;
+  isPrime[1] = false;   //@ 0 and 1 are not prime. Assume the rest are.
+  for (let p = 2; p * p < n; p++) {
+    if (!isPrime[p]) continue;   //< ${isPrime[p] ? `${p} was never crossed out, so it is prime. Cross out its multiples from ${p * p}.` : `${p} is crossed out. Skip it.`}
+    for (let m = p * p; m < n; m += p) {
+      isPrime[m] = false;   //@ ${m} = ${p} × ${m / p}. Cross it out.
+    }
+  }   //! T.end = 1;
+  return isPrime.slice(0, n).filter(Boolean).length;   //< ${isPrime.slice(0, n).filter(Boolean).length} prime(s) below ${n}.
+}
+=== fast-power | Bits and math | Fast exponentiation | 50 Pow(x, n)
+naive: Multiply n times: O(n).
+idea: Squaring doubles the exponent: x → x² → x⁴ → x⁸. The binary digits of n say which of these to multiply together, for example 13 = 8 + 4 + 1.
+use: Large powers, often modulo a number | Any repeated step you can combine with itself, such as matrix powers for Fibonacci
+time: O(log n) | One round per binary digit of n.
+space: O(1) | Three numbers.
+trap: For a negative n use 1/x and −n. Halve with Math.floor, since >> breaks above 2³¹ − 1.
+also: 69 Sqrt(x); 372 Super Pow; 509 Fibonacci Number
+in: x=3; n=13 => 1594323
+in: x=2; n=-3 => 0.125
+check: Math.abs(n)<=60&&Math.abs(x)<=10 || 'x up to 10 and n between −60 and 60'
+vars: x n power exponent result
+view: bits('exponent',exponent||0,8,{c:b=>b===7?'on':((exponent||0)>>(7-b))&1?'win':''})
+call: myPow(x, n)
+code:
+function myPow(x: number, n: number): number {
+  let power = n < 0 ? 1 / x : x;
+  let exponent = Math.abs(n);
+  let result = 1;   //@ ${exponent} in binary is ${exponent.toString(2)}.
+  while (exponent > 0) {
+    if (exponent % 2 === 1) {
+      result *= power;   //@ The last binary digit is 1: multiply the result by ${fmt(power)}. result = ${fmt(result)}.
+    }
+    power *= power;
+    exponent = Math.floor(exponent / 2);   //@ Square the power to ${fmt(power)} and drop the last digit. ${exponent} remains.
+  }
+  return result;   //< ${x} to the power ${n} is ${fmt(result)}.
+}

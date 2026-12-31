@@ -1,0 +1,972 @@
+=== matching-stack | Stack | Matching pairs | 20 Valid Parentheses
+naive: Repeatedly delete "()", "[]" and "{}" until nothing changes: O(n²).
+idea: The most recent opener must be closed first. Last in, first out is exactly a stack.
+use: Nested structure: brackets, tags, paths, expressions | The newest unfinished item must be handled first
+time: O(n) | Each character is pushed and popped at most once.
+space: O(n) | All openers in the worst case.
+ds: stack Stack; pairs Hash map
+trap: Check that the stack is empty at the end. "((" never mismatches but is still invalid.
+also: 1249 Minimum Remove to Make Valid Parentheses; 394 Decode String; 150 Evaluate Reverse Polish Notation; 71 Simplify Path
+in: s="{[()]}[]" => true
+in: s="([)]" => false
+in: s="((" => false
+check: /^[()\[\]{}]*$/.test(s) || 'Use only brackets: ( ) [ ] { }'
+vars: -s i ch stack
+view: row('s',s,{p:{i},c:j=>j===i?'on':j<i?'dim':''}), items('stack',stack,{c:(v,j)=>j===stack.length-1?'cmp':''})
+call: isValid(s)
+code:
+function isValid(s: string): boolean {
+  const pairs: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
+  const stack: string[] = [];   //@ The stack will hold openers that are not closed yet.
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch in pairs) {
+      if (stack.pop() !== pairs[ch]) {
+        return false;   //< "${ch}" needs "${pairs[ch]}" on top, and that is not what was there.
+      }   //@ "${ch}" matches the top opener "${pairs[ch]}". Pop it.
+    } else {
+      stack.push(ch);   //@ "${ch}" opens. Push it until its closer arrives.
+    }
+  }
+  return stack.length === 0;   //< ${stack.length === 0 ? 'Every opener was closed.' : `${stack.length} opener(s) never closed.`}
+}
+=== monotonic-stack | Stack | Monotonic stack | 739 Daily Temperatures
+naive: For each day, scan forward to a warmer one: O(n²).
+idea: Keep days still waiting for a warmer day. Their temperatures only decrease from bottom to top, so a warm day resolves waiting days from the top until it meets a hotter one.
+use: Next or previous greater or smaller element | How far each element extends before something blocks it
+time: O(n) | Each index is pushed once and popped at most once, so the inner loop totals n steps.
+space: O(n) | A falling sequence keeps every index waiting.
+ds: stack Monotonic stack
+trap: Store indices, since the answer is a distance. Use strict > so equal temperatures keep waiting.
+also: 496 Next Greater Element I; 503 Next Greater Element II; 901 Online Stock Span; 853 Car Fleet
+in: temps=[73,74,75,71,69,72,76,73] => [1,1,4,2,1,1,0,0]
+in: temps=[30,60,90] => [1,1,0]
+in: temps=[50,40,30] => [0,0,0]
+vars: -temps i stack out
+view: row('temps',temps,{p:{i},c:j=>j===i?'on':(stack||[]).includes(j)?'win':T.pop===j?'cmp':''}), items('stack',stack,{t:j=>`day ${j}: ${temps[j]}`}), row('out',out,{idx:false,c:j=>T.pop===j?'cmp':''})
+call: dailyTemperatures(temps)
+code:
+function dailyTemperatures(temps: number[]): number[] {
+  const out: number[] = new Array(temps.length).fill(0);
+  const stack: number[] = []; // days waiting for a warmer one
+  for (let i = 0; i < temps.length; i++) {   //! T.pop = undefined;   //@ Day ${i} is ${temps[i]}°.
+    while (stack.length > 0 && temps[i] > temps[stack[stack.length - 1]]) {
+      const day = stack.pop()!;
+      //! T.pop = day;
+      out[day] = i - day;   //@ ${temps[i]} > ${temps[day]}: day ${day} waited ${i} − ${day} = ${i - day} day(s).
+    }
+    //! T.pop = undefined;
+    stack.push(i);   //@ Day ${i} now waits. ${stack.length > 1 ? 'Everything below it on the stack is at least as warm.' : 'Nothing else is waiting.'}
+  }
+  return out;   //< Days still on the stack never see a warmer day, so they stay 0.
+}
+=== largest-rectangle | Stack | Stack of boundaries | 84 Largest Rectangle in Histogram
+naive: For each bar, extend left and right until a shorter bar: O(n²).
+idea: A rectangle as tall as bar h ends at the first shorter bar on each side. Keep an increasing stack. When a shorter bar arrives, it is the right boundary for the bar on top, and the bar beneath it is the left boundary.
+use: Largest area or span limited by a minimum | You need both the previous and the next smaller element
+time: O(n) | Each bar is pushed and popped once.
+space: O(n) | A rising histogram stays on the stack.
+ds: stack Monotonic stack
+trap: Run one extra step with height 0 to flush the stack. When the stack is empty the width is i, not i − 1.
+also: 85 Maximal Rectangle; 42 Trapping Rain Water; 907 Sum of Subarray Minimums
+in: heights=[2,1,5,6,2,3] => 10
+in: heights=[2,4] => 4
+check: heights.every(v=>v>=0) || 'Heights cannot be negative'
+vars: -heights i height width best stack
+view: row('heights',heights,{bars:true,p:{i},c:j=>between(j,T.a,T.b)?'cmp':j===i?'on':(stack||[]).includes(j)?'win':''}), items('stack',stack,{t:j=>j<heights.length?`i${j}: ${heights[j]}`:'end: 0'})
+call: largestRectangleArea(heights)
+code:
+function largestRectangleArea(heights: number[]): number {
+  const stack: number[] = []; // indices, heights increasing
+  let best = 0;
+  for (let i = 0; i <= heights.length; i++) {
+    const h = i === heights.length ? 0 : heights[i];   //! T.a = undefined;   //@ ${i === heights.length ? 'Past the end: use height 0 to flush the stack.' : `Bar ${i} has height ${h}.`}
+    while (stack.length > 0 && heights[stack[stack.length - 1]] >= h) {
+      const height = heights[stack.pop()!];
+      const leftEdge = stack.length > 0 ? stack[stack.length - 1] : -1;
+      const width = i - leftEdge - 1;
+      //! T.a = leftEdge + 1; T.b = i - 1;
+      best = Math.max(best, height * width);   //@ Height ${height} spans indices ${leftEdge + 1}–${i - 1}: ${height} × ${width} = ${height * width}. Best: ${best}.
+    }
+    //! T.a = undefined;
+    stack.push(i);   //@ ${i < heights.length ? `Push ${i}. Its right boundary is not known yet.` : 'Everything has been measured.'}
+  }
+  return best;   //< The largest rectangle has area ${best}.
+}
+=== reverse-list | Linked list | Reverse the pointers | 206 Reverse Linked List
+naive: Copy the values into an array and rebuild: O(n) space.
+idea: Walk once and point each node at the one behind it. Save the next node first, because redirecting curr.next cuts the only path forward.
+use: Reverse all or part of a list | Compare a list's two halves
+time: O(n) | One visit per node.
+space: O(1) | Three pointers.
+ds: head Linked list
+trap: Return prev, not curr. curr is null when the loop ends.
+also: 92 Reverse Linked List II; 25 Reverse Nodes in k-Group; 234 Palindrome Linked List; 143 Reorder List
+in: values=[1,2,3,4,5] => [5,4,3,2,1]
+in: values=[7] => [7]
+vars: -values prev curr next
+view: ll('head',T.nodes,{p:{prev,curr,next}})
+setup: const head = list(values, T);
+call: vals(reverseList(head))
+code:
+function reverseList(head: ListNode | null): ListNode | null {
+  let prev: ListNode | null = null;
+  let curr = head;   //@ curr starts at the head. Nothing is behind it, so prev is null.
+  while (curr !== null) {
+    const next: ListNode | null = curr.next;   //@ Save the rest of the list: next is ${fmt(next)}.
+    curr.next = prev;   //@ Turn the arrow around: ${curr.val} now points to ${prev ? prev.val : 'null'}.
+    prev = curr;
+    curr = next;   //@ Step forward: prev is ${fmt(prev)}, curr is ${fmt(curr)}.
+  }
+  return prev;   //< curr ran off the end, so prev is the new head.
+}
+=== fast-slow | Linked list | Fast and slow pointers | 142 Linked List Cycle II
+naive: Store visited nodes in a set: O(n) space.
+idea: fast moves two nodes per step and slow one. In a loop the gap closes by one each step, so they must meet. From the meeting point, a pointer from the head and one from there, both at speed one, meet at the loop's entrance.
+use: Cycle detection with O(1) space | The middle of a list, or the k-th from the end | A sequence that must repeat (Happy Number)
+time: O(n) | slow makes at most one trip around before they meet.
+space: O(1) | Two pointers.
+ds: head Linked list
+trap: Check fast and fast.next before moving two steps. Compare nodes, not values.
+also: 141 Linked List Cycle; 876 Middle of the Linked List; 287 Find the Duplicate Number; 202 Happy Number; 19 Remove Nth Node From End
+in: values=[3,2,0,4,5,6]; pos=2 => 0
+in: values=[1,2,3]; pos=-1 => null
+check: pos>=-1&&pos<values.length || 'pos is the index the tail links to, or -1 for no cycle'
+vars: -values -pos slow fast entry
+view: ll('head',T.nodes,{p:{slow,fast,entry}})
+setup: const head = list(values, T); if (pos >= 0) T.nodes[T.nodes.length - 1].next = T.nodes[pos];
+call: (r => r && r.val)(detectCycle(head))
+code:
+function detectCycle(head: ListNode | null): ListNode | null {
+  let slow = head;
+  let fast = head;   //@ Both start at the head.
+  while (fast !== null && fast.next !== null) {
+    slow = slow!.next;
+    fast = fast.next.next;   //@ slow moves 1 to ${fmt(slow)}, fast moves 2 to ${fmt(fast)}.
+    if (slow === fast) {   //@ They met, so there is a cycle.
+      let entry = head;   //@ Start entry at the head. Move entry and slow at the same speed.
+      while (entry !== slow) {
+        entry = entry!.next;
+        slow = slow!.next;   //@ entry is at ${fmt(entry)}, slow is at ${fmt(slow)}.
+      }
+      return entry;   //< They met at ${fmt(entry)}, where the cycle begins.
+    }
+  }
+  return null;   //< fast reached the end, so there is no cycle.
+}
+=== dummy-head | Linked list | Dummy head and tail | 21 Merge Two Sorted Lists
+naive: Copy all values into an array, sort, rebuild: O((m + n) log(m + n)).
+idea: A placeholder node in front means the first real node is attached the same way as every other. No special case for an empty result.
+use: You build a new list node by node | The head itself may change or be removed
+time: O(m + n) | Each comparison attaches one node.
+space: O(1) | Existing nodes are relinked, not copied.
+ds: dummy Linked list
+trap: Return dummy.next. When one list runs out, attach the whole remainder at once.
+also: 2 Add Two Numbers; 86 Partition List; 82 Remove Duplicates from Sorted List II; 23 Merge k Sorted Lists
+in: a=[1,3,5]; b=[2,3,6,8] => [1,2,3,3,5,6,8]
+in: a=[]; b=[4] => [4]
+check: sorted(a)&&sorted(b) || 'Both lists must be sorted'
+vars: -a -b list1 list2 dummy tail
+view: ll('list1',chain(list1),{p:{list1}}), ll('list2',chain(list2),{p:{list2}}), ll('dummy',chain(dummy,T.all?undefined:tail),{p:{tail},c:n=>n===dummy?'dim':n===tail?'on':'ok',note:'result; grey = placeholder'})
+setup: const h1 = list(a), h2 = list(b);
+call: vals(mergeTwoLists(h1, h2))
+code:
+function mergeTwoLists(list1: ListNode | null, list2: ListNode | null): ListNode | null {
+  const dummy = new ListNode(0);
+  let tail = dummy;   //@ tail marks the last node of the result. It starts on the placeholder.
+  while (list1 !== null && list2 !== null) {
+    if (list1.val <= list2.val) {   //@ ${list1.val} ≤ ${list2.val}: take from list1.
+      tail.next = list1;
+      list1 = list1.next;
+    } else {   //@ ${list1.val} > ${list2.val}: take from list2.
+      tail.next = list2;
+      list2 = list2.next;
+    }
+    tail = tail.next;   //@ Attached ${tail.val}. It is the new tail.
+  }
+  tail.next = list1 ?? list2;   //! T.all = 1;   //@ ${tail.next ? 'One list is empty. Attach what is left of the other in one step.' : 'Both lists are empty.'}
+  return dummy.next;   //< Skip the placeholder.
+}
+=== lru-cache | Linked list | Hash map + doubly linked list | 146 LRU Cache
+naive: Keep entries in an array and move one to the front on each use: O(n) per operation.
+idea: Two needs, two structures. The map finds a node in O(1). The doubly linked list keeps nodes in order of use and can unlink any node in O(1), because each node knows both neighbours.
+use: O(1) lookup and O(1) reordering together | Cache eviction, or "most / least recently used"
+time: O(1) | Per get and put: one map access and a fixed number of pointer changes.
+space: O(capacity) | One node and one map entry per key.
+ds: map Hash map; recency = Doubly linked list
+trap: Store the key in the node too. On eviction you need it to delete the map entry.
+also: 460 LFU Cache; 432 All O`one Data Structure; 355 Design Twitter
+in: capacity=2; ops=["put 1 10","put 2 20","get 1","put 3 30","get 2","put 1 15","get 1"] => [null,null,10,null,-1,null,15]
+check: capacity>=1&&ops.every(o=>/^(put \d+ \d+|get \d+)$/.test(o)) || 'Write operations as "put 1 10" or "get 1"'
+vars: -capacity -ops key value
+view: items('ops',ops,{c:(v,i)=>i===T.i?'on':i<T.i?'dim':''}), T.me&&T.me.map?kv('map',T.me.map,{hot:key,t:n=>'node '+n.key,note:'key → node'}):'', T.me&&T.me.tail&&T.me.tail.prev?items('recency',lruOrder(T.me),{note:'most recent first',t:n=>n==='head'||n==='tail'?n:`${n.key}: ${n.value}`,c:n=>typeof n==='string'?'dim':n.key===key?'on':''}):''
+call: ((c, r) => { ops.forEach((o, i) => { T.i = i; const [n, ...a] = o.split(' '); r.push(c[n](...a.map(Number)) ?? null); }); return r; })(new LRUCache(capacity), [])
+code:
+class DNode {
+  prev!: DNode;
+  next!: DNode;
+  constructor(public key: number, public value: number) {}
+}
+
+class LRUCache {
+  private map = new Map<number, DNode>();
+  private head = new DNode(0, 0); // most recent side
+  private tail = new DNode(0, 0); // least recent side
+
+  constructor(private capacity: number) {
+    this.head.next = this.tail;
+    this.tail.prev = this.head;   //! T.me = this;   //@ Two sentinel nodes, head and tail, so every real node always has two neighbours.
+  }
+
+  private unlink(node: DNode): void {
+    node.prev.next = node.next;
+    node.next.prev = node.prev;   //@ Unlink node ${node.key}: its neighbours now point at each other.
+  }
+
+  private addFront(node: DNode): void {
+    node.prev = this.head;
+    node.next = this.head.next;
+    this.head.next.prev = node;
+    this.head.next = node;   //@ Put node ${node.key} right after head: it is the most recently used.
+  }
+
+  get(key: number): number {
+    const node = this.map.get(key);
+    if (!node) return -1;   //< get ${key}: ${node ? 'found in the map.' : 'not in the cache, return −1.'}
+    this.unlink(node);
+    this.addFront(node);
+    return node.value;   //< Return ${node.value}.
+  }
+
+  put(key: number, value: number): void {
+    const existing = this.map.get(key);   //@ put ${key} = ${value}. ${existing ? 'The key exists, so replace its node.' : 'The key is new.'}
+    if (existing) this.unlink(existing);
+    const node = new DNode(key, value);
+    this.map.set(key, node);   //@ The map now points ${key} at the new node.
+    this.addFront(node);
+    if (this.map.size > this.capacity) {
+      const lru = this.tail.prev;   //@ ${this.map.size} entries exceed capacity ${this.capacity}. The node before tail, key ${lru.key}, was used longest ago.
+      this.unlink(lru);
+      this.map.delete(lru.key);   //@ Remove key ${lru.key} from the map as well.
+    }
+  }
+}
+=== tree-dfs | Trees | Depth-first traversal | 94 Binary Tree Inorder Traversal
+naive: There is no faster way: every node must be visited. An explicit stack replaces recursion if depth is a concern.
+idea: Let recursion remember the way back. Where you process the node decides the order: before the children (preorder), between them (inorder) or after them (postorder). Inorder on a BST gives sorted values.
+use: Visit every node | Sorted order from a BST (inorder), copy a tree (preorder), or combine child results (postorder)
+time: O(n) | Each node is entered once.
+space: O(h) | The call stack is as deep as the tree: log n if balanced, n if it is a chain.
+ds: call stack = Call stack; root Binary tree
+trap: A skewed tree with 10⁴ or more nodes can overflow the JavaScript call stack. Use an explicit stack there.
+also: 144 Preorder Traversal; 145 Postorder Traversal; 230 Kth Smallest Element in a BST; 105 Construct Tree from Preorder and Inorder
+in: values=[4,2,6,1,3,5,7] => [1,2,3,4,5,6,7]
+in: values=[1,null,2,3] => [1,3,2]
+vars: -values node out
+view: btree('root',T.root,{c:t=>t===node?'on':(out||[]).includes(t.val)?'ok':''}), stack(T0(T)), items('out',out)
+setup: const root = T.root = tree(values); T.c = {};
+call: inorderTraversal(root)
+code:
+function inorderTraversal(root: TreeNode | null): number[] {
+  const out: number[] = [];
+
+  function dfs(node: TreeNode | null): void {
+    if (node === null) return;
+    //! enter(T.c, 'dfs(' + node.val + ')');
+    dfs(node.left);   //< Enter ${node.val}. Go left first${node.left ? '.' : ', but there is no left child.'}
+    out.push(node.val);   //@ The left side of ${node.val} is finished. Visit ${node.val}.
+    dfs(node.right);   //< Now go right from ${node.val}${node.right ? '.' : ', but there is no right child. Return.'}
+    //! leave(T.c);
+  }
+
+  dfs(root);
+  return out;   //< Every node was visited in left, node, right order.
+}
+=== tree-postorder | Trees | Return values up the tree | 543 Diameter of Binary Tree
+naive: Compute the height of both subtrees at every node from scratch: O(n²) on a chain.
+idea: Each call returns one thing to its parent (height) and updates a second thing on the side (best path through this node). One traversal answers both.
+use: A node's answer depends on its children's answers | The value returned and the value asked for are different
+time: O(n) | Each node does O(1) work after its children return.
+space: O(h) | Call stack depth.
+ds: call stack = Call stack; root Binary tree
+trap: Diameter counts edges here, so it is left + right with no + 1. Height does add 1.
+also: 104 Maximum Depth; 110 Balanced Binary Tree; 124 Binary Tree Maximum Path Sum; 687 Longest Univalue Path
+in: values=[1,2,3,4,5,null,null,8,null,null,9] => 4
+in: values=[1,2] => 1
+vars: -values node left right best
+view: btree('root',T.root,{c:t=>t===node?'on':T.h.has(t)?'ok':'',s:t=>T.h.has(t)?'h='+T.h.get(t):''}), stack(T0(T))
+setup: const root = T.root = tree(values); T.c = {}; T.h = new Map();
+call: diameterOfBinaryTree(root)
+code:
+function diameterOfBinaryTree(root: TreeNode | null): number {
+  let best = 0;
+
+  function height(node: TreeNode | null): number {
+    if (node === null) return 0;
+    //! enter(T.c, 'height(' + node.val + ')');
+    const left = height(node.left);   //< Enter ${node.val} and ask its left child for a height.
+    const right = height(node.right);   //< Left height of ${node.val} is ${left}. Now ask the right child.
+    best = Math.max(best, left + right);   //@ The longest path that bends at ${node.val} has ${left} + ${right} = ${left + right} edges. Best: ${best}.
+    //! T.h.set(node, 1 + Math.max(left, right));
+    return 1 + Math.max(left, right);   //< Return height 1 + max(${left}, ${right}) = ${1 + Math.max(left, right)} to the parent. //! leave(T.c);
+  }
+
+  height(root);
+  return best;   //< The diameter is ${best} edges.
+}
+=== tree-bfs | Trees | Level-order traversal | 102 Binary Tree Level Order Traversal
+naive: DFS while passing the depth also works, but it does not meet nodes level by level.
+idea: A queue serves nodes in the order they were found. Record how many are in it at the start of a round: exactly those form one level.
+use: Anything per level: averages, right side view, zigzag | The shallowest node that meets a condition
+time: O(n) | Each node enters and leaves the queue once.
+space: O(w) | The widest level, up to about n / 2 nodes.
+ds: queue Queue; root Binary tree
+trap: Save queue.length before the inner loop; it changes as children are added. This version swaps in a new array per level, which avoids O(n) shift() calls.
+also: 199 Binary Tree Right Side View; 103 Zigzag Level Order; 111 Minimum Depth; 116 Populating Next Right Pointers
+in: values=[3,9,20,null,null,15,7] => [[3],[9,20],[15,7]]
+in: values=[1,2,3,4,5,6,7] => [[1],[2,3],[4,5,6,7]]
+vars: -values node level queue nextQueue out
+view: btree('root',T.root,{c:t=>t===node?'on':(level||[]).includes(t.val)?'ok':(queue||[]).includes(t)?'win':(nextQueue||[]).includes(t)?'cmp':''}), items('queue',queue,{t:n=>n.val,c:n=>n===node?'on':''}), items('nextQueue',nextQueue,{t:n=>n.val}), items('out',out)
+setup: const root = T.root = tree(values);
+call: levelOrder(root)
+code:
+function levelOrder(root: TreeNode | null): number[][] {
+  const out: number[][] = [];
+  let queue: TreeNode[] = root ? [root] : [];   //@ The queue starts with level 0.
+  while (queue.length > 0) {
+    const level: number[] = [];
+    const nextQueue: TreeNode[] = [];   //@ ${queue.length} node(s) in the queue: this is level ${out.length}.
+    for (const node of queue) {
+      level.push(node.val);   //@ Visit ${node.val}.
+      if (node.left) nextQueue.push(node.left);
+      if (node.right) nextQueue.push(node.right);   //@ ${node.left || node.right ? `Queue the children of ${node.val} for the next level.` : `${node.val} has no children.`}
+    }
+    out.push(level);
+    queue = nextQueue;   //@ Level finished: [${level}]. Move to the next one.
+  }
+  return out;   //< The queue is empty: ${out.length} level(s).
+}
+=== bst-bounds | Trees | Pass limits down | 98 Validate Binary Search Tree
+naive: For each node, check that its whole left subtree is smaller and right subtree larger: O(n²).
+idea: Every ancestor limits what a node may be. Going left lowers the upper limit, going right raises the lower limit. Carry both limits down and each node needs one check.
+use: A node's validity depends on its ancestors | State flows from parent to child
+time: O(n) | One range check per node.
+space: O(h) | Call stack depth.
+ds: call stack = Call stack; root Binary search tree
+trap: Comparing a node only with its parent is wrong. In the first example, 4 is a fine left child of 6 but sits in the right subtree of 5.
+also: 700 Search in a BST; 701 Insert into a BST; 1448 Count Good Nodes; 129 Sum Root to Leaf Numbers
+in: values=[5,2,8,1,3,6,9,null,null,null,null,4,7] => false
+in: values=[5,2,8,1,3,6,9] => true
+vars: -values node low high
+view: btree('root',T.root,{c:t=>t===node?(t.val>low&&t.val<high?'on':'bad'):T.ok.has(t)?'ok':'',s:t=>t===node?`(${fmt(low)}, ${fmt(high)})`:''}), stack(T0(T))
+setup: const root = T.root = tree(values); T.c = {}; T.ok = new Set();
+call: isValidBST(root)
+code:
+function isValidBST(root: TreeNode | null): boolean {
+  function check(node: TreeNode | null, low: number, high: number): boolean {
+    if (node === null) return true;
+    //! enter(T.c, 'check(' + node.val + ')');
+    if (node.val <= low || node.val >= high) {
+      return false;   //< ${node.val} must be between ${fmt(low)} and ${fmt(high)}. It is not, so this is not a BST. //! leave(T.c);
+    }   //! T.ok.add(node);   //@ ${node.val} is between ${fmt(low)} and ${fmt(high)}.
+    const ok = check(node.left, low, node.val) && check(node.right, node.val, high);
+    //! leave(T.c);
+    return ok;
+  }
+
+  return check(root, -Infinity, Infinity);   //< The root has no limits: (−∞, ∞).
+}
+=== lowest-common-ancestor | Trees | Report findings upward | 236 Lowest Common Ancestor
+naive: Store the root-to-node path for both nodes and compare: O(n) time and O(n) extra space, two searches.
+idea: Each call answers "did my subtree contain p or q?" by returning the node it found. The first node that hears yes from both sides is where the paths split.
+use: The lowest node that joins two others | Subtrees report what they found
+time: O(n) | Each node is visited at most once.
+space: O(h) | Call stack depth.
+ds: call stack = Call stack; root Binary tree
+trap: Return as soon as node is p or q. If the other one is below it, this node is itself the answer.
+also: 235 LCA of a BST; 1644 LCA of a Binary Tree II; 865 Smallest Subtree with all the Deepest Nodes
+in: values=[3,5,1,6,2,0,8,null,null,7,4]; p=7; q=6 => 5
+in: values=[3,5,1,6,2,0,8,null,null,7,4]; p=5; q=4 => 5
+check: values.includes(p)&&values.includes(q) || 'p and q must be values in the tree'
+vars: -values node left right
+view: btree('root',T.root,{c:t=>t===node?'on':T.r.get(t)?'ok':T.r.has(t)?'dim':'',s:t=>t.val===T.p?'p':t.val===T.q?'q':''}), stack(T0(T))
+setup: const root = T.root = tree(values); T.c = {}; T.r = new Map(); T.p = p; T.q = q; const pn = find(root, p), qn = find(root, q);
+call: (r => r && r.val)(lowestCommonAncestor(root, pn, qn))
+code:
+function lowestCommonAncestor(
+  node: TreeNode | null, p: TreeNode, q: TreeNode,
+): TreeNode | null {
+  if (node === null) return null;
+  //! enter(T.c, 'lca(' + node.val + ')');
+  if (node === p || node === q) {
+    //! T.r.set(node, node);
+    return node;   //< Found ${node.val}. Report it upward; no need to look below. //! leave(T.c);
+  }
+  const left = lowestCommonAncestor(node.left, p, q);   //< At ${node.val}: search the left subtree.
+  const right = lowestCommonAncestor(node.right, p, q);   //< At ${node.val}: left reported ${fmt(left)}. Search the right subtree.
+  //! T.r.set(node, left && right ? node : left || right);
+  if (left && right) {
+    return node;   //< Both sides reported a node, so the paths split at ${node.val}. //! leave(T.c);
+  }
+  return left ?? right;   //< At ${node.val}: ${left || right ? `pass ${fmt(left || right)} upward.` : 'nothing found here, report null.'} //! leave(T.c);
+}
+=== trie | Trees | Trie (prefix tree) | 208 Implement Trie
+naive: Keep words in a set. Exact lookup is O(L), but a prefix query scans every word.
+idea: Words with the same prefix share the same path from the root. Following a prefix costs its length, however many words are stored.
+use: Prefix search and autocomplete | Matching many words at once in a grid or a string
+time: O(L) | Per insert or search, L = length of the word.
+space: O(total characters) | One node per distinct prefix.
+ds: root Trie; children Hash map
+trap: Mark the end of a word. Without isWord, "app" looks present as soon as "apple" is inserted.
+also: 211 Design Add and Search Words; 212 Word Search II; 648 Replace Words; 1268 Search Suggestions System
+in: ops=["insert car","insert cat","insert do","search car","search ca","startsWith ca"] => [null,null,null,true,false,true]
+check: ops.every(o=>/^(insert|search|startsWith) [a-z]+$/.test(o)) || 'Write operations as "insert car", "search car" or "startsWith ca"'
+vars: -ops ch
+view: items('ops',ops,{c:(v,i)=>i===T.i?'on':i<T.i?'dim':''}), T.me?gtree('root',trieTree(T.me.root),{w:44,c:t=>t.n===T.n?'on':t.n.isWord?'ok':'',note:'filled = end of a word'}):''
+call: ((t, r) => { ops.forEach((o, i) => { T.i = i; const [n, w] = o.split(' '); r.push(t[n](w) ?? null); }); return r; })(new Trie(), [])
+code:
+class TrieNode {
+  children = new Map<string, TrieNode>();
+  isWord = false;
+}
+
+class Trie {
+  private root = new TrieNode();   //! m = (T.me = this, 0);
+
+  insert(word: string): void {
+    let node = this.root;   //! T.n = node;   //@ Insert "${word}", starting at the root.
+    for (const ch of word) {
+      if (!node.children.has(ch)) {
+        node.children.set(ch, new TrieNode());   //@ No "${ch}" child yet, so create it.
+      }
+      node = node.children.get(ch)!;   //! T.n = node;   //@ Step into "${ch}".
+    }
+    node.isWord = true;   //@ Mark the end of "${word}".
+  }
+
+  private walk(text: string): TrieNode | null {
+    let node = this.root;   //! T.n = node;   //@ Follow "${text}" from the root.
+    for (const ch of text) {
+      const child = node.children.get(ch);
+      if (!child) return null;   //< ${child ? `"${ch}" exists.` : `There is no "${ch}" child here, so the path ends.`}
+      node = child;   //! T.n = node;   //@ Step into "${ch}".
+    }
+    return node;
+  }
+
+  search(word: string): boolean {
+    const node = this.walk(word);
+    return node !== null && node.isWord;   //< "${word}": ${!node ? 'the path does not exist.' : node.isWord ? 'the path exists and is marked as a word.' : 'the path exists but is not marked as a word.'}
+  }
+
+  startsWith(prefix: string): boolean {
+    const node = this.walk(prefix);
+    return node !== null;   //< Prefix "${prefix}": ${node ? 'the path exists, so some word starts with it.' : 'no word starts with it.'}
+  }
+}
+=== avl-insert | Trees | AVL tree: insert | -
+naive: A plain BST. Inserting sorted values turns it into a chain, so search and insert become O(n).
+idea: After an insert, walk back up and compare the heights of each node's two subtrees. The first node where they differ by 2 is fixed with a rotation, which lifts the taller side by one level and keeps the left-to-right order. Balance factor = left height − right height.
+use: You need a sorted set with guaranteed O(log n) search, insert and delete | Reads are far more common than writes: AVL trees are balanced more tightly than red-black trees
+time: O(log n) | Per insert. The height stays below about 1.44 · log₂ n. One insert needs at most one single or one double rotation.
+space: O(log n) | Call stack per insert. The tree itself takes O(n).
+ds: root AVL tree; call stack = Call stack
+trap: Look at the taller child's balance before rotating. If it leans the other way (left-right or right-left), rotate the child first. A single rotation would only move the imbalance to the other side.
+also: 110 Balanced Binary Tree; 1382 Balance a Binary Search Tree; 108 Convert Sorted Array to Binary Search Tree; 701 Insert into a Binary Search Tree
+labels: Several cases | Left-left | Right-right | Left-right | Right-left
+in: values=[30,10,20,40,50,45,47] => [40,20,47,10,30,45,50]
+in: values=[30,20,10] => [20,10,30]
+in: values=[10,20,30] => [20,10,30]
+in: values=[30,10,20] => [20,10,30]
+in: values=[10,30,20] => [20,10,30]
+check: new Set(values).size===values.length&&values.length<=12 || 'Use up to 12 different values'
+vars: -values val node bf a b
+view: btree('root',T.root,{c:t=>avlColor(t,node,a,b),s:avlLabel,note:'bf = balance factor'}), b&&!holds(T.root,b)?btree('b',b,{c:t=>avlColor(t,node,a,b),note:'not attached to the tree yet'}):'', stack(T0(T))
+setup: T.c = {}; T.root = null;
+call: flat(buildAvl(values))
+code:
+class AVLNode {
+  left: AVLNode | null = null;
+  right: AVLNode | null = null;
+  height = 0; // a leaf has height 0, an empty tree has height -1
+  constructor(public val: number) {}
+}
+
+const heightOf = (n: AVLNode | null): number => (n ? n.height : -1);
+const balanceOf = (n: AVLNode): number => heightOf(n.left) - heightOf(n.right);
+function updateHeight(n: AVLNode): void {
+  n.height = 1 + Math.max(heightOf(n.left), heightOf(n.right));
+}
+
+function rotateRight(a: AVLNode): AVLNode {
+  const b = a.left!;   //@ Rotate right at a = ${a.val}. Its left child b = ${b.val} will take its place.
+  a.left = b.right;   //@ ${b.right ? `${b.right.val} lies between ${b.val} and ${a.val}, so it moves from b's right side to a's left side.` : `b has no right child, so a's left side is now empty.`}
+  b.right = a;   //! graft(T, a, b);   //@ a = ${a.val} becomes the right child of b = ${b.val}. The order from left to right is unchanged.
+  updateHeight(a); // a is lower now, so update it first
+  updateHeight(b);
+  return b;
+}
+
+function rotateLeft(a: AVLNode): AVLNode {
+  const b = a.right!;   //@ Rotate left at a = ${a.val}. Its right child b = ${b.val} will take its place.
+  a.right = b.left;   //@ ${b.left ? `${b.left.val} lies between ${a.val} and ${b.val}, so it moves from b's left side to a's right side.` : `b has no left child, so a's right side is now empty.`}
+  b.left = a;   //! graft(T, a, b);   //@ a = ${a.val} becomes the left child of b = ${b.val}. The order from left to right is unchanged.
+  updateHeight(a);
+  updateHeight(b);
+  return b;
+}
+
+function rebalance(node: AVLNode): AVLNode {
+  updateHeight(node);
+  const bf = balanceOf(node);   //@ Back at ${node.val}: left height ${heightOf(node.left)}, right height ${heightOf(node.right)}, so the balance factor is ${bf}. ${Math.abs(bf) > 1 ? 'That is too much.' : 'That is fine.'}
+  if (bf > 1) {
+    if (balanceOf(node.left!) < 0) {
+      node.left = rotateLeft(node.left!);   //< Left-right case: the left child ${node.left.val} leans right. Rotate it left first.
+    }
+    return rotateRight(node);   //< ${node.left.val} leans left or is even: one right rotation at ${node.val} fixes it.
+  }
+  if (bf < -1) {
+    if (balanceOf(node.right!) > 0) {
+      node.right = rotateRight(node.right!);   //< Right-left case: the right child ${node.right.val} leans left. Rotate it right first.
+    }
+    return rotateLeft(node);   //< ${node.right.val} leans right or is even: one left rotation at ${node.val} fixes it.
+  }
+  return node;
+}
+
+function insert(node: AVLNode | null, val: number): AVLNode {
+  if (node === null) {
+    const leaf = new AVLNode(val);   //! plant(T, leaf);   //@ An empty spot. ${val} goes here as a leaf.
+    return leaf;
+  }
+  //! enter(T.c, 'insert at ' + node.val);
+  if (val < node.val) {
+    node.left = insert(node.left, val);   //< ${val} < ${node.val}: go left.
+  } else if (val > node.val) {
+    node.right = insert(node.right, val);   //< ${val} > ${node.val}: go right.
+  }
+  //! leave(T.c);
+  return rebalance(node);
+}
+
+function buildAvl(values: number[]): AVLNode | null {
+  let root: AVLNode | null = null;
+  for (const val of values) {
+    root = insert(root, val);   //< Insert ${val}.
+  }
+  return root;   //< Every balance factor is −1, 0 or 1.
+}
+=== avl-delete | Trees | AVL tree: delete | -
+naive: Delete as in a plain BST and never rebalance: the height can grow to O(n).
+idea: Delete as in any BST. A node with two children takes the value of its successor, the smallest value on its right, and the successor is removed instead. Then rebalance every node on the way back up. A rotation can make a subtree shorter, so its parent may need one too.
+use: A sorted set where items also leave | You want to see why deletion is harder than insertion
+time: O(log n) | Per delete. Up to one rebalance on each level, so O(log n) rotations. An insert needs at most one.
+space: O(log n) | Call stack. The tree itself takes O(n).
+ds: root AVL tree; call stack = Call stack
+trap: Keep checking all the way to the root. Stopping after the first rotation is fine for an insert but wrong for a delete. Also, a taller child with balance 0 is possible here and needs a single rotation.
+also: 450 Delete Node in a BST; 110 Balanced Binary Tree; 1382 Balance a Binary Search Tree; 669 Trim a Binary Search Tree
+labels: Two children | Leaf | Two rotations
+in: values=[20,10,30,5,15]; toDelete=[20] => [10,5,30,null,null,15]
+in: values=[20,10,30,5]; toDelete=[30] => [10,5,20]
+in: values=[8,5,11,3,7,10,12,2,4,6,9,1]; toDelete=[12] => [5,3,8,2,4,7,10,1,null,null,null,6,null,9,11]
+check: new Set(values).size===values.length&&values.length<=12 || 'Use up to 12 different values'
+vars: -values val node next bf
+view: btree('root',T.root,{c:t=>t===next?'cmp':avlColor(t,node),s:avlLabel,note:'bf = balance factor'}), stack(T0(T))
+setup: T.c = {}; const startTree = T.root = avlFrom(values);
+helpers: AVL tools
+call: flat(removeAll(startTree, toDelete))
+code:
+function rebalance(node: AVLNode): AVLNode {
+  updateHeight(node);
+  const bf = balanceOf(node);   //@ Back at ${node.val}: left height ${heightOf(node.left)}, right height ${heightOf(node.right)}, so the balance factor is ${bf}. ${Math.abs(bf) > 1 ? 'That is too much.' : 'That is fine.'}
+  if (bf > 1) {
+    if (balanceOf(node.left!) < 0) {
+      node.left = rotateLeft(node.left!);   //@ Left-right case: the left child leaned right, so rotate it left first.
+    }
+    //! T.b = node.left; rotateRight(node); graft(T, node, T.b); 
+    return rotateRight(node);   //< Rotate right at ${node.val}. ${T.b.val} takes its place. //! return T.b;
+  }
+  if (bf < -1) {
+    if (balanceOf(node.right!) > 0) {
+      node.right = rotateRight(node.right!);   //@ Right-left case: the right child leaned left, so rotate it right first.
+    }
+    //! T.b = node.right; rotateLeft(node); graft(T, node, T.b);
+    return rotateLeft(node);   //< Rotate left at ${node.val}. ${T.b.val} takes its place. //! return T.b;
+  }
+  return node;
+}
+
+function remove(node: AVLNode | null, val: number): AVLNode | null {
+  if (node === null) {
+    return null;   //< ${val} is not in the tree.
+  }
+  //! enter(T.c, 'remove ' + val + ' at ' + node.val);
+  if (val < node.val) {
+    node.left = remove(node.left, val);   //< ${val} < ${node.val}: go left.
+  } else if (val > node.val) {
+    node.right = remove(node.right, val);   //< ${val} > ${node.val}: go right.
+  } else {
+    if (node.left === null) {
+      return node.right;   //< Found ${val}. It has no left child, so its right side ${node.right ? `(${node.right.val})` : '(empty)'} takes its place. //! graft(T, node, node.right); leave(T.c);
+    }
+    if (node.right === null) {
+      return node.left;   //< Found ${val}. It has only a left child, so ${node.left.val} takes its place. //! graft(T, node, node.left); leave(T.c);
+    }
+    let next = node.right;
+    while (next.left !== null) next = next.left;   //@ Found ${val} with two children. Its successor is ${next.val}, the smallest value on the right.
+    node.val = next.val;   //@ Copy ${next.val} into this node. Now the old ${next.val} below must go.
+    node.right = remove(node.right, next.val);
+  }
+  //! leave(T.c);
+  return rebalance(node);
+}
+
+function removeAll(root: AVLNode | null, values: number[]): AVLNode | null {
+  for (const val of values) {
+    root = remove(root, val);   //< Delete ${val}.
+  }
+  return root;   //< Every balance factor is −1, 0 or 1.
+}
+=== red-black-insert | Trees | Red-black tree: insert | -
+naive: A plain BST. Inserting sorted values turns it into a chain, so search and insert become O(n).
+idea: Two rules keep the tree balanced: a red node never has a red child, and every path from the root down to an empty spot passes the same number of black nodes. So no path is more than twice as long as another. A new node is red, which can only break the first rule. The uncle's colour decides the repair: recolour if it is red, rotate if it is black or missing.
+use: Sorted maps and sets in standard libraries, such as TreeMap in Java and std::map in most C++ libraries | Many inserts and deletes: a red-black tree rotates less than an AVL tree
+time: O(log n) | Per insert. The height is at most 2 · log₂(n + 1). Recolouring can climb to the root, but one insert needs at most 2 rotations.
+space: O(1) | Extra space per insert, thanks to parent pointers. The tree itself takes O(n).
+ds: root Red-black tree
+trap: A missing child counts as black, so a missing uncle means rotate, not recolour. For an inner child, rotate at the parent first to make it an outer child.
+also: 729 My Calendar I; 220 Contains Duplicate III; 2034 Stock Price Fluctuation; 110 Balanced Binary Tree
+labels: All three cases | Recolour | Outer child | Inner child | Fix moves up
+in: values=[10,20,30,15,12] => [20,12,30,10,15]
+in: values=[20,10,30,5] => [20,10,30,5]
+in: values=[10,20,30] => [20,10,30]
+in: values=[10,30,20] => [20,10,30]
+in: values=[10,20,30,40,50,60,70,80] => [40,20,60,10,30,50,70,null,null,null,null,null,null,null,80]
+check: new Set(values).size===values.length&&values.length<=12 || 'Use up to 12 different values'
+vars: -values val cur node parent grand uncle a b
+view: btree('root',T.me&&T.me.root,{c:t=>(t.red?'red':'black')+(t===cur||t===node?' ring':t===a||t===b?' ring2':''),s:t=>t===node?'node':t===parent?'parent':t===grand?'grand':t===uncle?'uncle':t===a?'a':t===b?'b':'',note:'fill = node colour, yellow ring = current'})
+call: flat(((t) => { for (const v of values) t.insert(v); return t.root; })(new RedBlackTree()))
+code:
+class RBNode {
+  left: RBNode | null = null;
+  right: RBNode | null = null;
+  parent: RBNode | null = null;
+  red = true; // new nodes are red
+  constructor(public val: number) {}
+}
+
+class RedBlackTree {
+  root: RBNode | null = null;   //! m = (T.me = this, 0);
+
+  insert(val: number): void {
+    let parent: RBNode | null = null;
+    let cur = this.root;
+    while (cur !== null) {
+      parent = cur;   //@ Insert ${val}. ${val} ${val < cur.val ? '<' : '>'} ${cur.val}: go ${val < cur.val ? 'left' : 'right'}.
+      cur = val < cur.val ? cur.left : cur.right;
+    }
+    const node = new RBNode(val);
+    node.parent = parent;
+    if (parent === null) this.root = node;
+    else if (val < parent.val) parent.left = node;
+    else parent.right = node;   //@ Attach ${val} as a red leaf. ${!parent ? 'It is the root.' : parent.red ? `Its parent ${parent.val} is red too, which breaks a rule.` : `Its parent ${parent.val} is black, so nothing is broken.`}
+    this.fix(node);
+  }
+
+  private fix(node: RBNode): void {
+    while (node.parent !== null && node.parent.red) {
+      const parent: RBNode = node.parent;
+      const grand: RBNode = parent.parent!; // a red node is never the root
+      const parentIsLeft = parent === grand.left;
+      const uncle = parentIsLeft ? grand.right : grand.left;   //@ ${node.val} and its parent ${parent.val} are both red. The uncle is ${uncle ? `${uncle.val}, which is ${uncle.red ? 'red' : 'black'}` : 'missing, which counts as black'}.
+      if (uncle !== null && uncle.red) {
+        parent.red = false;
+        uncle.red = false;
+        grand.red = true;   //@ Red uncle: recolour. ${parent.val} and ${uncle.val} turn black, ${grand.val} turns red. Black counts stay equal.
+        node = grand;   //@ ${grand.val} is red now, so check it against its own parent.
+      } else {
+        if (node === (parentIsLeft ? parent.right : parent.left)) {
+          node = parent;   //@ Inner child: it bends the path. Rotate at ${parent.val} first to straighten it.
+          this.rotate(node, parentIsLeft);
+        }
+        node.parent!.red = false;
+        grand.red = true;   //@ Outer child: ${node.parent.val} turns black and ${grand.val} turns red. Now rotate at ${grand.val}.
+        this.rotate(grand, !parentIsLeft);
+      }
+    }
+    if (this.root) this.root.red = false;   //@ The root is always black. All rules hold again.
+  }
+
+  private rotate(a: RBNode, toLeft: boolean): void {
+    const b = (toLeft ? a.right : a.left)!;   //@ Rotate ${toLeft ? 'left' : 'right'} at a = ${a.val}. Its child b = ${b.val} moves up.
+    const inner = toLeft ? b.left : b.right;
+    if (toLeft) {
+      a.right = inner;
+      b.left = a;
+    } else {
+      a.left = inner;
+      b.right = a;
+    }
+    if (inner !== null) inner.parent = a;
+    b.parent = a.parent;
+    if (a.parent === null) this.root = b;
+    else if (a.parent.left === a) a.parent.left = b;
+    else a.parent.right = b;
+    a.parent = b;   //@ b = ${b.val} now sits above a = ${a.val}. ${inner ? `${inner.val}, which lies between them, moved over to a.` : 'There was no middle subtree to move.'}
+  }
+}
+=== heap-operations | Heap | Binary heap: push and pop | 912 Sort an Array
+naive: Keep a sorted array: finding the minimum is O(1) but inserting is O(n).
+idea: A heap promises only that each parent is ≤ its children. That is enough to keep the minimum at index 0, and repairing it touches one path from root to leaf. No pointers are needed: the children of i sit at 2i + 1 and 2i + 2.
+use: You repeatedly need the smallest or largest item while the set changes | A full sort would do more work than needed
+time: O(log n) | Per push or pop: one path of a complete tree. peek is O(1).
+space: O(n) | One array.
+ds: items Binary heap (array)
+trap: On pop, move the last item to the root and sift down, swapping with the smaller child. The larger child would break the rule.
+also: 703 Kth Largest Element in a Stream; 1046 Last Stone Weight; 295 Find Median from Data Stream
+in: ops=["push 5","push 3","push 8","push 1","push 4","pop","pop"] => [null,null,null,null,null,1,3]
+check: ops.every((o,i)=>/^(push -?\d+|pop)$/.test(o))&&!ops.some((o,i)=>ops.slice(0,i+1).reduce((s,x)=>s+(x==='pop'?-1:1),0)<0) || 'Write "push 5" or "pop", and never pop an empty heap'
+vars: -ops x i p c first
+view: items('ops',ops,{c:(v,k)=>k===T.i?'on':k<T.i?'dim':''}), T.me?heapTree('as a tree',T.me.items,{c:k=>k===i?'on':k===p||k===c?'cmp':''}):'', T.me?row('items',T.me.items,{flip:true,c:k=>k===i?'on':k===p||k===c?'cmp':''}):''
+call: ((h, r) => { ops.forEach((o, i) => { T.i = i; const [n, x] = o.split(' '); r.push(h[n](+x) ?? null); }); return r; })(new Heap(), [])
+code:
+class Heap {
+  items: number[] = [];   //! m = (T.me = this, 0);
+
+  push(x: number): void {
+    this.items.push(x);
+    let i = this.items.length - 1;   //@ Add ${x} at the end, index ${i}.
+    while (i > 0) {
+      const p = (i - 1) >> 1;   //@ Its parent is at index (${i} − 1) >> 1 = ${p}, holding ${this.items[p]}.
+      if (this.items[p] <= this.items[i]) break;   //< ${this.items[p] <= this.items[i] ? `${this.items[p]} ≤ ${this.items[i]}: the heap rule holds, stop.` : `${this.items[p]} > ${this.items[i]}: the rule is broken.`}
+      [this.items[p], this.items[i]] = [this.items[i], this.items[p]];
+      i = p;   //@ Swap with the parent. ${this.items[i]} is now at index ${i}.
+    }
+  }
+
+  pop(): number {
+    const first = this.items[0];   //@ The minimum is always at the root: ${first}.
+    const last = this.items.pop()!;
+    if (this.items.length === 0) return first;
+    this.items[0] = last;   //@ Move the last item, ${last}, to the root. Now sift it down.
+    let i = 0;
+    while (2 * i + 1 < this.items.length) {
+      let c = 2 * i + 1;
+      if (c + 1 < this.items.length && this.items[c + 1] < this.items[c]) c++;   //@ The smaller child of index ${i} is ${this.items[c]} at index ${c}.
+      if (this.items[i] <= this.items[c]) break;   //< ${this.items[i] <= this.items[c] ? `${this.items[i]} ≤ ${this.items[c]}: stop.` : `${this.items[i]} > ${this.items[c]}: swap them.`}
+      [this.items[i], this.items[c]] = [this.items[c], this.items[i]];
+      i = c;   //@ ${this.items[i]} moves down to index ${i}.
+    }
+    return first;   //< Return ${first}.
+  }
+}
+=== top-k | Heap | Top K with a small heap | 215 Kth Largest Element in an Array
+naive: Sort everything: O(n log n).
+idea: Keep only the k largest numbers seen so far, in a min-heap. Its root is the weakest of them, so each new number has to beat only the root.
+use: "K largest", "K closest", "K most frequent" | Data arrives as a stream
+time: O(n log k) | Up to one push and one pop per number, on a heap of size k + 1.
+space: O(k) | The heap.
+ds: heap Min-heap
+trap: Use a min-heap for the k largest and a max-heap for the k smallest. It feels backwards, but the root must be the one to throw out.
+also: 347 Top K Frequent Elements; 973 K Closest Points to Origin; 703 Kth Largest Element in a Stream; 692 Top K Frequent Words
+in: nums=[3,2,1,5,6,4]; k=2 => 5
+in: nums=[3,2,3,1,2,4,5,5,6]; k=4 => 4
+check: k>=1&&k<=nums.length || 'k must be between 1 and the length of nums'
+vars: -nums k x heap
+view: row('nums',nums,{c:j=>j===T.i?'on':j<T.i?'dim':''}), heapTree('heap',heap&&heap.items,{c:j=>j===0?'cmp':''})
+helpers: MinHeap
+call: findKthLargest(nums, k)
+code:
+function findKthLargest(nums: number[], k: number): number {
+  const heap = new MinHeap<number>((a, b) => a < b);   //! T.i = -1;   //@ The heap will hold the ${k} largest numbers seen so far.
+  for (const x of nums) {   //! T.i++;
+    heap.push(x);   //@ Push ${x}.
+    if (heap.size > k) {
+      //! T.o = heap.peek();
+      heap.pop();   //@ More than ${k} numbers. Drop the smallest, ${T.o}: it cannot be in the top ${k}.
+    }
+  }
+  return heap.peek();   //< The root is the smallest of the ${k} largest, which is number ${k} from the top.
+}
+=== k-way-merge | Heap | K-way merge | 23 Merge k Sorted Lists
+naive: Compare the front of all k lists for each output node: O(N · k).
+idea: The next node must be the front of some list. Keep only those k fronts in a min-heap and refill from whichever list was used.
+use: Merge several sorted sources | "K-th smallest" across sorted rows or lists
+time: O(N log k) | N nodes in total; each is pushed and popped once on a heap of size ≤ k.
+space: O(k) | One node per list.
+ds: heap Min-heap; dummy Linked list
+trap: Skip empty lists when filling the heap at the start.
+also: 378 Kth Smallest Element in a Sorted Matrix; 373 Find K Pairs with Smallest Sums; 632 Smallest Range Covering K Lists
+in: rows=[[1,4,5],[1,3,4],[2,6]] => [1,1,2,3,4,4,5,6]
+in: rows=[[],[2,7]] => [2,7]
+check: rows.every(sorted) || 'Each list must be sorted'
+vars: -rows node heap dummy tail
+view: T.ls.map((l,i)=>ll('list '+(i+1),l,{c:n=>n===node?'on':T.used.has(n)?'dim':heap&&heap.items.includes(n)?'cmp':'x',note:' '})).join(''), heapTree('heap',heap&&heap.items,{t:n=>n.val,c:j=>j===0?'cmp':''}), items('dummy',chain(dummy,tail).slice(1),{note:'merged list',c:n=>n===tail?'on':'ok',t:n=>n.val})
+setup: T.used = new Set(); T.ls = []; const lists = rows.map(r => { const h = list(r); T.ls.push(chain(h)); return h; });
+helpers: MinHeap
+call: vals(mergeKLists(lists))
+code:
+function mergeKLists(lists: (ListNode | null)[]): ListNode | null {
+  const heap = new MinHeap<ListNode>((a, b) => a.val < b.val);
+  for (const head of lists) {
+    if (head) heap.push(head);   //@ ${head ? `Push the front of this list, ${head.val}.` : 'Empty list, skip it.'}
+  }
+  const dummy = new ListNode(0);
+  let tail = dummy;
+  while (heap.size > 0) {
+    const node = heap.pop();   //@ The smallest front is ${node.val}.
+    if (node.next) heap.push(node.next);   //@ ${node.next ? `Refill from the same list: push ${node.next.val}.` : 'That list is used up.'}
+    //! T.used.add(node);
+    tail.next = node;
+    tail = node;   //@ Attach ${node.val} to the result.
+  }
+  return dummy.next;   //< All lists are merged.
+}
+=== two-heaps | Heap | Two heaps | 295 Find Median from Data Stream
+naive: Insert into a sorted array: O(n) per number.
+idea: The median needs only the middle. Keep the smaller half in a max-heap and the larger half in a min-heap: the two roots are the middle values.
+use: Median of a stream or a sliding window | You need the boundary between a small half and a large half
+time: O(log n) | Per add: a fixed number of heap operations. Reading the median is O(1).
+space: O(n) | Every number is kept.
+ds: small Max-heap; large Min-heap
+trap: Pass each new number through small into large before balancing. Pushing straight into one side can leave the halves out of order.
+also: 480 Sliding Window Median; 502 IPO; 1825 Finding MK Average
+in: nums=[5,15,1,3,8] => [5,10,5,4,5]
+in: nums=[2,4] => [2,3]
+vars: -nums num
+view: row('nums',nums,{c:i=>i===T.i?'on':i<T.i?'dim':''}), T.me?heapTree('small',T.me.small.items,{c:i=>i?'':'cmp'}):'', T.me?heapTree('large',T.me.large.items,{c:i=>i?'':'cmp'}):'', items('medians',T.r)
+setup: T.r = []; T.i = -1;
+helpers: MinHeap
+call: (m => { nums.forEach((x, i) => { T.i = i; m.addNum(x); T.r.push(m.findMedian()); }); return T.r; })(new MedianFinder())
+code:
+class MedianFinder {
+  // max-heap: the larger number leaves first
+  private small = new MinHeap<number>((a, b) => a > b);
+  private large = new MinHeap<number>((a, b) => a < b);   //! m = (T.me = this, 0);
+
+  addNum(num: number): void {
+    this.small.push(num);   //@ Push ${num} into the smaller half.
+    this.large.push(this.small.pop());   //@ Move the largest of that half across, so every number in small stays ≤ every number in large.
+    if (this.large.size > this.small.size) {
+      this.small.push(this.large.pop());   //@ large has more numbers. Move its smallest back.
+    }
+  }
+
+  findMedian(): number {
+    if (this.small.size > this.large.size) {
+      return this.small.peek();   //< Odd count: the median is the root of small, ${this.small.peek()}.
+    }
+    return (this.small.peek() + this.large.peek()) / 2;   //< Even count: average the roots, (${this.small.peek()} + ${this.large.peek()}) ÷ 2 = ${(this.small.peek() + this.large.peek()) / 2}.
+  }
+}
+=== merge-intervals | Intervals and greedy | Merge overlapping intervals | 56 Merge Intervals
+naive: Compare every pair and keep merging until nothing changes: O(n²) or worse.
+idea: After sorting by start, an interval can overlap only the last merged one. A single comparison with its end decides: extend or start new.
+use: Overlapping ranges, bookings, calendars | You need the union of ranges
+time: O(n log n) | Sorting dominates; the sweep is O(n).
+space: O(n) | The output.
+ds: merged Array
+trap: Extend with the max of both ends. A later interval may lie fully inside the current one.
+also: 57 Insert Interval; 986 Interval List Intersections; 759 Employee Free Time
+in: intervals=[[8,10],[1,3],[2,6],[15,18],[9,12]] => [[1,6],[8,12],[15,18]]
+in: intervals=[[1,9],[2,4]] => [[1,9]]
+check: intervals.length>0&&intervals.every(i=>i.length===2&&i[0]<=i[1]) || 'Each interval is [start, end] with start ≤ end'
+vars: -intervals start end merged
+view: spans('intervals',intervals,{c:i=>i===T.i?'on':i<T.i?'dim':''}), spans('merged',merged,{lo:Math.min(...intervals.map(x=>x[0])),hi:Math.max(...intervals.map(x=>x[1])),c:i=>i===merged.length-1?'cmp':'ok'})
+call: merge(intervals)
+code:
+function merge(intervals: number[][]): number[][] {
+  intervals.sort((a, b) => a[0] - b[0]);   //! T.i = -1;   //@ Sort by start time.
+  const merged: number[][] = [];
+  for (const [start, end] of intervals) {   //! T.i++;   //@ Next interval: ${start}–${end}.
+    const last = merged[merged.length - 1];
+    if (last && start <= last[1]) {
+      last[1] = Math.max(last[1], end);   //@ It starts at ${start}, before the last one ends. Extend the last one to ${last[1]}.
+    } else {
+      merged.push([start, end]);   //@ ${last ? `${start} is after ${last[1]}, so there is a gap.` : 'Nothing to merge with yet.'} Start a new interval.
+    }
+  }
+  return merged;   //< The result has ${merged.length} interval(s).
+}
+=== meeting-rooms | Intervals and greedy | Overlap count with a heap | 253 Meeting Rooms II
+naive: For each meeting, count how many others are running when it starts: O(n²).
+idea: Process meetings by start time and keep the end time of each busy room in a min-heap. If the room that frees up first is free, reuse it. Otherwise you need one more.
+use: Minimum rooms, machines or platforms | Maximum number of overlapping intervals
+time: O(n log n) | One sort, plus one push and at most one pop per meeting.
+space: O(n) | All meetings may overlap.
+ds: ends Min-heap
+trap: A meeting that starts exactly when another ends can use the same room, so compare with <=.
+also: 252 Meeting Rooms; 1094 Car Pooling; 2402 Meeting Rooms III; 621 Task Scheduler
+in: meetings=[[0,30],[5,10],[15,20],[8,18]] => 3
+in: meetings=[[7,10],[2,4]] => 1
+check: meetings.length>0&&meetings.every(i=>i.length===2&&i[0]<=i[1]) || 'Each meeting is [start, end] with start ≤ end'
+vars: -meetings start end ends
+view: spans('meetings',meetings,{c:i=>i===T.i?'on':i<T.i&&meetings[i][1]>start?'cmp':i<T.i?'dim':''}), heapTree('ends',ends&&ends.items,{c:i=>i?'':'cmp'})
+helpers: MinHeap
+call: minMeetingRooms(meetings)
+code:
+function minMeetingRooms(meetings: number[][]): number {
+  meetings.sort((a, b) => a[0] - b[0]);   //! T.i = -1;   //@ Sort by start time.
+  const ends = new MinHeap<number>((a, b) => a < b); // one entry per room
+  for (const [start, end] of meetings) {   //! T.i++;   //@ A meeting runs ${start}–${end}. ${ends.size ? `The earliest room is free at ${ends.peek()}.` : 'No rooms yet.'}
+    if (ends.size > 0 && ends.peek() <= start) {
+      ends.pop();   //@ That is no later than ${start}, so reuse that room.
+    }
+    ends.push(end);   //@ This room is now busy until ${end}. Rooms in use: ${ends.size}.
+  }
+  return ends.size;   //< A room is never removed without being reused, so the heap size is the peak: ${ends.size}.
+}
+=== interval-scheduling | Intervals and greedy | Earliest end first | 435 Non-overlapping Intervals
+naive: Try keeping or removing each interval: O(2ⁿ).
+idea: To fit as many intervals as possible, always keep the one that ends first. It leaves the most room for the rest, and swapping any other choice for it never makes things worse.
+use: Maximum number of non-overlapping activities | Minimum removals or minimum arrows
+time: O(n log n) | Sorting dominates.
+space: O(1) | Beyond the sort.
+trap: Sort by end, not start. One long interval that starts early would block many short ones.
+also: 452 Minimum Number of Arrows to Burst Balloons; 646 Maximum Length of Pair Chain; 1235 Maximum Profit in Job Scheduling
+in: intervals=[[1,10],[2,3],[3,5],[4,7],[6,9]] => 2
+in: intervals=[[1,2],[1,2],[1,2]] => 2
+check: intervals.every(i=>i.length===2&&i[0]<i[1]) || 'Each interval is [start, end] with start < end'
+vars: -intervals start end lastEnd removed
+view: spans('intervals',intervals,{c:i=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'bad':''})
+setup: T.k = []; T.i = -1;
+call: eraseOverlapIntervals(intervals)
+code:
+function eraseOverlapIntervals(intervals: number[][]): number {
+  intervals.sort((a, b) => a[1] - b[1]);   //@ Sort by end time.
+  let lastEnd = -Infinity;
+  let removed = 0;
+  for (const [start, end] of intervals) {   //! T.i++;   //@ ${start}–${end}: does it start at or after ${fmt(lastEnd)}?
+    if (start >= lastEnd) {
+      lastEnd = end;   //! T.k[T.i] = 1;   //@ Yes. Keep it; the timeline is now taken until ${end}.
+    } else {
+      removed++;   //! T.k[T.i] = 0;   //@ No, it overlaps a kept interval that ends earlier. Remove it.
+    }
+  }
+  return removed;   //< Remove ${removed} interval(s).
+}
+=== jump-game | Intervals and greedy | Farthest reach | 55 Jump Game
+naive: Try every jump from every index: O(2ⁿ), or O(n²) with DP.
+idea: You do not need to know which jumps to take, only how far any of them can reach. One number, the farthest reachable index, holds everything that matters.
+use: Reachability along a line | A local choice (the farthest reach) that never hurts later choices
+time: O(n) | One pass.
+space: O(1) | One number.
+trap: Check i > farthest before using nums[i]. An index you cannot stand on must not extend your reach.
+also: 45 Jump Game II; 134 Gas Station; 1024 Video Stitching; 763 Partition Labels
+in: nums=[2,3,1,1,4] => true
+in: nums=[3,2,1,0,4] => false
+check: nums.every(v=>v>=0) || 'Jump lengths cannot be negative'
+vars: -nums i farthest
+view: row('nums',nums,{p:{i,farthest:farthest===undefined?undefined:Math.min(farthest,nums.length-1)},c:j=>j===i?(i>farthest?'bad':'on'):j<=farthest?'win':''})
+call: canJump(nums)
+code:
+function canJump(nums: number[]): boolean {
+  let farthest = 0;   //@ We stand on index 0.
+  for (let i = 0; i < nums.length; i++) {
+    if (i > farthest) {
+      return false;   //< Index ${i} is beyond the farthest reach, ${farthest}. We are stuck.
+    }
+    farthest = Math.max(farthest, i + nums[i]);   //@ From index ${i} we can jump to ${i + nums[i]}. Farthest reach: ${farthest}.
+  }
+  return true;   //< Every index up to the last one was reachable.
+}

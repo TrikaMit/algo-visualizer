@@ -1,0 +1,681 @@
+=== hash-map-lookup | Arrays and hashing | Hash map lookup | 1 Two Sum
+naive: Try every pair: O(n²) time, O(1) space.
+idea: The partner of nums[i] is fixed: target − nums[i]. If every number already passed is stored with its index, finding the partner is one O(1) lookup instead of a scan.
+use: You need a pair, a complement, or "have I seen this before?" | The array is unsorted and you must return original indices
+time: O(n) | One pass; each map read and write is O(1) on average.
+space: O(n) | The map can hold every number before the pair appears.
+ds: seen Hash map
+trap: Look up before you insert. Inserting first lets a number pair with itself: nums = [3], target = 6.
+also: 217 Contains Duplicate; 454 4Sum II; 128 Longest Consecutive Sequence
+in: nums=[2,11,7,15]; target=9 => [0,2]
+in: nums=[3,2,4]; target=6 => [1,2]
+in: nums=[1,2,3]; target=10 => []
+vars: -nums target i need seen
+view: row('nums',nums,{p:{i},c:k=>k===i?'on':T.hit===k?'cmp':k<i?'win':''}), kv('seen',seen,{hot:need,note:'value → index'})
+call: twoSum(nums, target)
+code:
+function twoSum(nums: number[], target: number): number[] {
+  const seen = new Map<number, number>(); // value -> index   //@ Start with an empty map. It will store each value we have passed and where it was.
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];   //@ nums[${i}] is ${nums[i]}, so its partner must be ${target} − ${nums[i]} = ${need}.
+    if (seen.has(need)) {
+      //! T.hit = seen.get(need);
+      return [seen.get(need)!, i];   //< ${need} is in the map at index ${seen.get(need)}. Return both indices.
+    }
+    seen.set(nums[i], i);   //@ ${need} is not in the map. Store ${nums[i]} → ${i} for later numbers to find.
+  }
+  return [];   //< No pair adds up to ${target}.
+}
+=== frequency-signature | Arrays and hashing | Group by signature | 49 Group Anagrams
+naive: Compare every pair of words: O(n² · k).
+idea: Give items that belong together the same key. Two words are anagrams exactly when their sorted letters are equal, so the sorted word is the key and the map does the grouping.
+use: "Group", "bucket" or "find duplicates" under some definition of equal | You can compute a canonical form for each item
+time: O(n · k log k) | n words, each of length k is sorted once. A 26-slot letter count as key makes it O(n · k).
+space: O(n · k) | Every word is stored once in the map.
+ds: groups Hash map
+trap: Arrays are compared by reference as Map keys in JavaScript. Join them into a string first.
+also: 242 Valid Anagram; 347 Top K Frequent Elements; 249 Group Shifted Strings
+in: words=["eat","tea","tan","ate","nat","bat"] => [["eat","tea","ate"],["tan","nat"],["bat"]]
+in: words=["ab","ba","abc"] => [["ab","ba"],["abc"]]
+vars: -words word key groups
+view: row('words',words,{c:k=>words[k]===word?'on':''}), kv('groups',groups,{hot:key,note:'signature → words'})
+call: groupAnagrams(words)
+code:
+function groupAnagrams(words: string[]): string[][] {
+  const groups = new Map<string, string[]>();   //@ One bucket per signature.
+  for (const word of words) {
+    const key = [...word].sort().join('');   //@ Sort the letters of "${word}" to get its signature "${key}".
+    if (!groups.has(key)) {
+      groups.set(key, []);   //@ First word with signature "${key}": open a new bucket.
+    }
+    groups.get(key)!.push(word);   //@ Add "${word}" to bucket "${key}".
+  }
+  return [...groups.values()];   //< The buckets are the groups.
+}
+=== prefix-sum | Arrays and hashing | Prefix sum with a map | 560 Subarray Sum Equals K
+naive: Sum every subarray: O(n²) with a running total.
+idea: The sum of nums[a..i] is prefix(i) − prefix(a−1). For that to equal k, an earlier prefix must equal prefix(i) − k. Count earlier prefixes in a map and each i is one lookup.
+use: Subarray sums with negative numbers, where a sliding window breaks | Many range-sum queries on a fixed array
+time: O(n) | One pass with O(1) average map work.
+space: O(n) | Up to n + 1 different prefix sums.
+ds: seen Hash map
+trap: Seed the map with 0 → 1. Without it, subarrays that start at index 0 are missed.
+also: 303 Range Sum Query; 523 Continuous Subarray Sum; 525 Contiguous Array; 304 Range Sum Query 2D
+in: nums=[3,4,-7,1,3,3]; k=7 => 3
+in: nums=[1,1,1]; k=2 => 2
+vars: -nums k i prefix count seen
+view: row('nums',nums,{p:{i},c:j=>j===i?'on':j<i?'win':''}), kv('seen',seen,{hot:prefix===undefined?undefined:prefix-k,note:'prefix sum → times seen'})
+call: subarraySum(nums, k)
+code:
+function subarraySum(nums: number[], k: number): number {
+  const seen = new Map<number, number>([[0, 1]]);   //@ The empty prefix has sum 0 and has been seen once.
+  let prefix = 0;
+  let count = 0;
+  for (let i = 0; i < nums.length; i++) {
+    prefix += nums[i];   //@ Running sum through index ${i} is ${prefix}. We look for an earlier prefix of ${prefix} − ${k} = ${prefix - k}.
+    count += seen.get(prefix - k) ?? 0;   //@ Prefix ${prefix - k} was seen ${seen.get(prefix - k) ?? 0} time(s), so that many subarrays end here. count = ${count}.
+    seen.set(prefix, (seen.get(prefix) ?? 0) + 1);   //@ Record prefix ${prefix}: now seen ${seen.get(prefix)} time(s).
+  }
+  return count;   //< Found ${count} subarray(s) with sum ${k}.
+}
+=== prefix-suffix | Arrays and hashing | Prefix and suffix passes | 238 Product of Array Except Self
+naive: For each i, multiply everything else: O(n²).
+idea: Everything except nums[i] is the part to its left times the part to its right. Sweep once from the left to collect left products, then once from the right to multiply in right products.
+use: Each answer combines everything before i with everything after i | Division is not allowed or a zero may appear
+time: O(n) | Two passes.
+space: O(1) | One extra variable per pass, not counting the output array.
+ds: out Array
+trap: Write out[i] before multiplying nums[i] into the running product, or nums[i] ends up inside its own answer.
+also: 42 Trapping Rain Water; 135 Candy; 724 Find Pivot Index
+in: nums=[2,3,4,5] => [60,40,30,24]
+in: nums=[1,2,0,4] => [0,0,8,0]
+vars: -nums i left right out
+view: row('nums',nums,{p:{i},c:j=>j===i?'on':right===undefined?(j<i?'win':''):(j>i?'cmp':'')}), row('out',out,{c:j=>j===i?'on':''})
+call: productExceptSelf(nums)
+code:
+function productExceptSelf(nums: number[]): number[] {
+  const out: number[] = new Array(nums.length).fill(1);   //@ Start every answer at 1.
+  let left = 1;
+  for (let i = 0; i < nums.length; i++) {
+    out[i] = left;   //@ The product of everything left of index ${i} is ${left}.
+    left *= nums[i];   //@ Include nums[${i}] = ${nums[i]} for the next index: left = ${left}.
+  }
+  let right = 1;
+  for (let i = nums.length - 1; i >= 0; i--) {
+    out[i] *= right;   //@ The product of everything right of index ${i} is ${right}, so out[${i}] = ${out[i]}.
+    right *= nums[i];   //@ Include nums[${i}] = ${nums[i]}: right = ${right}.
+  }
+  return out;   //< Each slot now holds left product × right product.
+}
+=== kadane | Arrays and hashing | Kadane's algorithm | 53 Maximum Subarray
+naive: Try every start and end: O(n²).
+idea: The best subarray ending at i either extends the best one ending at i−1 or starts fresh at i. If the running sum is negative it can only hurt, so drop it.
+use: Best contiguous subarray (sum, or product with a small twist) | A choice at each index of "extend or restart"
+time: O(n) | One pass.
+space: O(1) | Two numbers.
+trap: Start best at nums[0], not 0. With 0, an all-negative array wrongly returns 0.
+also: 152 Maximum Product Subarray; 918 Maximum Sum Circular Subarray; 121 Best Time to Buy and Sell Stock
+in: nums=[-2,1,-3,4,-1,2,1,-5,4] => 6
+in: nums=[-3,-1,-2] => -1
+in: nums=[5,4,-1,7,8] => 23
+check: nums.length>0 || 'nums needs at least one number'
+vars: -nums i current best
+view: row('nums',nums,{p:{i,start:T.s},c:j=>j===i?'on':j>=T.s&&j<i?'win':between(j,T.a,T.b)?'cmp':''}), T.a!==undefined?row('best subarray so far',nums.slice(T.a,T.b+1),{lab:j=>j+T.a}):''
+call: maxSubArray(nums)
+code:
+function maxSubArray(nums: number[]): number {
+  let current = nums[0]; // best sum ending at i
+  let best = nums[0];   //! T.s = T.a = T.b = 0;   //@ With one number seen, both sums are ${nums[0]}.
+  for (let i = 1; i < nums.length; i++) {
+    //! T.f = current < 0; if (T.f) T.s = i; T.o = current;
+    current = Math.max(nums[i], current + nums[i]);   //@ ${T.f ? `The running sum ${T.o} is negative, so restart at index ${i}` : `Extend: ${T.o} + ${nums[i]}`}. current = ${current}.
+    //! if (current > best) { T.a = T.s; T.b = i; T.n = 1; } else T.n = 0;
+    best = Math.max(best, current);   //@ ${T.n ? `New best: ${best}.` : `best stays ${best}.`}
+  }
+  return best;   //< The largest subarray sum is ${best}.
+}
+=== dutch-flag | Arrays and hashing | Three-way partition | 75 Sort Colors
+naive: Count each value, then overwrite the array in a second pass.
+idea: Keep three regions: 0s before low, 1s between low and mid, 2s after high. mid scans the unknown middle and each swap grows one region.
+use: Sort or partition into three groups in place | The partition step of quicksort when there are many duplicates
+time: O(n) | Every step moves mid right or high left.
+space: O(1) | Swaps in place.
+trap: After swapping with high, do not advance mid. The value that arrived has not been looked at yet.
+also: 283 Move Zeroes; 905 Sort Array By Parity; 215 Kth Largest Element
+in: nums=[2,0,2,1,1,0] => [0,0,1,1,2,2]
+in: nums=[2,0,1] => [0,1,2]
+check: nums.every(v=>v>=0&&v<=2) || 'nums may only hold 0, 1 and 2'
+vars: -nums low mid high
+view: row('nums',nums,{flip:true,p:{low,mid,high},c:j=>j===mid&&mid<=high?'on':j<low||j>high?'ok':j<mid?'win':''})
+call: sortColors(nums)
+code:
+function sortColors(nums: number[]): number[] {
+  let low = 0;
+  let mid = 0;
+  let high = nums.length - 1;   //@ Everything from mid to high is still unknown.
+  while (mid <= high) {
+    if (nums[mid] === 0) {
+      [nums[low], nums[mid]] = [nums[mid], nums[low]];   //@ nums[mid] was 0: swap it into the 0 region at index ${low}.
+      low++;
+      mid++;   //@ Both regions grow. low = ${low}, mid = ${mid}.
+    } else if (nums[mid] === 1) {
+      mid++;   //@ A 1 is already in the middle region. Move mid to ${mid}.
+    } else {
+      [nums[mid], nums[high]] = [nums[high], nums[mid]];   //@ nums[mid] was 2: swap it to index ${high}.
+      high--;   //@ Shrink the unknown part from the right. mid stays, because nums[${mid}] = ${nums[mid]} is unchecked.
+    }
+  }
+  return nums;   //< mid passed high, so nothing is unknown.
+}
+=== cyclic-sort | Arrays and hashing | Index as a hash | 41 First Missing Positive
+naive: Put the numbers in a set and count up from 1: O(n) time but O(n) space.
+idea: With n numbers the answer lies in 1..n+1. So use the array as its own hash table: put value v at index v − 1, then the first index holding the wrong value is the answer.
+use: Values fall in 1..n or 0..n | Missing or duplicate number with O(1) extra space
+time: O(n) | Each swap puts one value in its final place, so there are at most n swaps in total.
+space: O(1) | The array itself is the table.
+ds: nums Array as hash table
+trap: Compare values, not indices, before swapping (nums[i] !== nums[v − 1]). Duplicates otherwise swap forever.
+also: 268 Missing Number; 448 Find All Numbers Disappeared; 287 Find the Duplicate Number; 442 Find All Duplicates
+in: nums=[3,4,-1,1] => 2
+in: nums=[1,2,0] => 3
+in: nums=[7,8,9] => 1
+vars: -nums i v
+view: row('nums',nums,{flip:true,p:{i},c:j=>j===i?'on':nums[j]===j+1?'ok':''}), row('value that belongs here',nums.map((_,j)=>j+1),{idx:false})
+call: firstMissingPositive(nums)
+code:
+function firstMissingPositive(nums: number[]): number {
+  const n = nums.length;
+  for (let i = 0; i < n; i++) {   //@ Look at index ${i}, which holds ${nums[i]}.
+    while (nums[i] >= 1 && nums[i] <= n && nums[nums[i] - 1] !== nums[i]) {
+      const v = nums[i];
+      [nums[i], nums[v - 1]] = [nums[v - 1], nums[i]];   //@ ${v} belongs at index ${v - 1}. Swap it there; index ${i} now holds ${nums[i]}.
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (nums[i] !== i + 1) {
+      return i + 1;   //< Index ${i} should hold ${i + 1} but holds ${nums[i]}. ${i + 1} is missing.
+    }
+  }
+  return n + 1;   //< 1 to ${n} are all present, so the answer is ${n + 1}.
+}
+=== spiral-matrix | Arrays and hashing | Matrix boundaries | 54 Spiral Matrix
+naive: Walk with a visited grid and turn when blocked: O(m · n) extra space.
+idea: Keep four walls. Walk one side, then move that wall inward. When walls cross, every cell has been read.
+use: Spiral, layer or ring order in a matrix | You want to avoid a visited grid
+time: O(m · n) | Each cell is read once.
+space: O(1) | Four numbers, not counting the output.
+ds: out Array
+trap: Check the walls again before the bottom and left sides, or a single row or column is read twice.
+also: 59 Spiral Matrix II; 48 Rotate Image; 73 Set Matrix Zeroes
+in: matrix=[[1,2,3,4],[5,6,7,8],[9,10,11,12]] => [1,2,3,4,8,12,11,10,9,5,6,7]
+in: matrix=[[1,2],[3,4],[5,6]] => [1,2,4,6,5,3]
+vars: -matrix rowStart rowEnd colStart colEnd out
+view: grid('matrix',matrix,{c:(r,c)=>out&&out[out.length-1]===matrix[r][c]?'on':out&&out.includes(matrix[r][c])?'ok':between(r,rowStart,rowEnd)&&between(c,colStart,colEnd)?'win':''}), items('out',out)
+call: spiralOrder(matrix)
+code:
+function spiralOrder(matrix: number[][]): number[] {
+  const out: number[] = [];
+  let rowStart = 0;
+  let rowEnd = matrix.length - 1;
+  let colStart = 0;
+  let colEnd = matrix[0].length - 1;   //@ The walls enclose rows ${rowStart}–${rowEnd} and columns ${colStart}–${colEnd}.
+  while (rowStart <= rowEnd && colStart <= colEnd) {
+    for (let c = colStart; c <= colEnd; c++) {
+      out.push(matrix[rowStart][c]);   //@ Walk right along row ${rowStart}: read ${matrix[rowStart][c]}.
+    }
+    rowStart++;   //@ That row is done. Move the top wall down to ${rowStart}.
+    for (let r = rowStart; r <= rowEnd; r++) {
+      out.push(matrix[r][colEnd]);   //@ Walk down column ${colEnd}: read ${matrix[r][colEnd]}.
+    }
+    colEnd--;   //@ Move the right wall in to ${colEnd}.
+    if (rowStart <= rowEnd) {
+      for (let c = colEnd; c >= colStart; c--) {
+        out.push(matrix[rowEnd][c]);   //@ Walk left along row ${rowEnd}: read ${matrix[rowEnd][c]}.
+      }
+      rowEnd--;   //@ Move the bottom wall up to ${rowEnd}.
+    }
+    if (colStart <= colEnd) {
+      for (let r = rowEnd; r >= rowStart; r--) {
+        out.push(matrix[r][colStart]);   //@ Walk up column ${colStart}: read ${matrix[r][colStart]}.
+      }
+      colStart++;   //@ Move the left wall in to ${colStart}.
+    }
+  }
+  return out;   //< The walls crossed, so all cells are read.
+}
+=== two-pointers | Two pointers | Converging pointers | 167 Two Sum II
+naive: Try every pair: O(n²). A hash map gives O(n) but uses O(n) space and ignores that the input is sorted.
+idea: Start at both ends of a sorted array. If the sum is too small, no partner can rescue the left number, so discard it. If too big, discard the right one. Each comparison removes one candidate for good.
+use: Sorted array and you need a pair | Palindrome checks, or shrinking a range from both ends
+time: O(n) | The pointers move toward each other at most n − 1 times.
+space: O(1) | Two indices.
+trap: The array must be sorted. Sorting first costs O(n log n) and loses the original indices.
+also: 125 Valid Palindrome; 11 Container With Most Water; 344 Reverse String
+in: nums=[1,3,4,6,8,11]; target=10 => [3,4]
+in: nums=[2,7,11,15]; target=9 => [1,2]
+in: nums=[1,2,3]; target=9 => []
+check: sorted(nums) || 'nums must be sorted in ascending order'
+vars: -nums target left right sum
+view: row('nums',nums,{p:{left,right},c:j=>j===left||j===right?'on':j<left||j>right?'dim':''})
+call: twoSumSorted(nums, target)
+code:
+function twoSumSorted(nums: number[], target: number): number[] {
+  let left = 0;
+  let right = nums.length - 1;   //@ Start with the smallest and the largest number.
+  while (left < right) {
+    const sum = nums[left] + nums[right];   //@ ${nums[left]} + ${nums[right]} = ${sum}. The target is ${target}.
+    if (sum === target) {
+      return [left + 1, right + 1]; // 1-based   //< Found it. The problem wants 1-based positions.
+    }
+    if (sum < target) {
+      left++;   //@ ${sum} is too small. ${nums[left - 1]} already had the largest partner left, so drop it.
+    } else {
+      right--;   //@ ${sum} is too big. ${nums[right + 1]} already had the smallest partner left, so drop it.
+    }
+  }
+  return [];   //< The pointers met: no pair adds up to ${target}.
+}
+=== three-sum | Two pointers | Fix one, converge on the rest | 15 3Sum
+naive: Three nested loops: O(n³), plus a set to remove duplicate triplets.
+idea: Sort, fix the smallest number of the triplet, and the rest is Two Sum on a sorted array. Sorting also puts duplicates side by side, so skipping them is one comparison.
+use: Triplets or quadruplets with a target sum | The answer must not contain duplicates
+time: O(n²) | n choices for the first number × an O(n) pointer sweep. Sorting is only O(n log n).
+space: O(1) | Beyond the output and the sort's own stack.
+ds: out Array
+trap: Skip duplicates in two places: for the fixed number, and after a match for the left pointer.
+also: 16 3Sum Closest; 18 4Sum; 259 3Sum Smaller
+in: nums=[-1,0,1,2,-1,-4] => [[-1,-1,2],[-1,0,1]]
+in: nums=[0,0,0,0] => [[0,0,0]]
+vars: -nums i left right sum out
+view: row('nums',nums,{p:{i,left,right},c:j=>j===i?'cmp':j===left||j===right?'on':j<i?'dim':''}), items('out',out)
+call: threeSum(nums)
+code:
+function threeSum(nums: number[]): number[][] {
+  nums.sort((a, b) => a - b);   //@ Sort so duplicates are adjacent and pointers can converge.
+  const out: number[][] = [];
+  for (let i = 0; i < nums.length - 2; i++) {
+    if (i > 0 && nums[i] === nums[i - 1]) {
+      continue;   //< nums[${i}] equals the previous fixed number ${nums[i]}. Skip it to avoid duplicate triplets.
+    }
+    let left = i + 1;
+    let right = nums.length - 1;   //@ Fix ${nums[i]}. The other two must add up to ${-nums[i]}.
+    while (left < right) {
+      const sum = nums[i] + nums[left] + nums[right];   //@ ${nums[i]} + ${nums[left]} + ${nums[right]} = ${sum}.
+      if (sum < 0) {
+        left++;   //@ Too small: move left up to ${nums[left]}.
+      } else if (sum > 0) {
+        right--;   //@ Too big: move right down to ${nums[right]}.
+      } else {
+        out.push([nums[i], nums[left], nums[right]]);   //@ Zero: record the triplet.
+        left++;
+        while (left < right && nums[left] === nums[left - 1]) {
+          left++;   //@ Skip a repeated ${nums[left - 1]}.
+        }
+      }
+    }
+  }
+  return out;   //< ${out.length} unique triplet(s).
+}
+=== read-write-pointers | Two pointers | Read and write pointers | 26 Remove Duplicates from Sorted Array
+naive: Copy unique values into a new array: O(n) extra space.
+idea: read looks at every element; write marks where the next kept element goes. write never passes read, so nothing unread is overwritten.
+use: Filter or compact an array in place | The order of kept elements must not change
+time: O(n) | read visits each element once.
+space: O(1) | Edits in place.
+trap: The answer is the first write elements. What lies after them is leftover data.
+also: 27 Remove Element; 283 Move Zeroes; 80 Remove Duplicates II; 88 Merge Sorted Array
+in: nums=[0,0,1,1,1,2,2,3] => 4
+in: nums=[1,1,1] => 1
+check: nums.length>0&&sorted(nums) || 'nums must be sorted and not empty'
+vars: -nums read write
+view: row('nums',nums,{p:{write,read},c:j=>j===read?'on':j<write?'ok':j<read?'dim':''})
+call: removeDuplicates(nums)
+code:
+function removeDuplicates(nums: number[]): number {
+  let write = 1;   //@ The first element is always kept. The next kept one goes to index 1.
+  for (let read = 1; read < nums.length; read++) {   //@ Read nums[${read}] = ${nums[read]}. The last kept value is ${nums[write - 1]}.
+    if (nums[read] !== nums[write - 1]) {
+      nums[write] = nums[read];   //@ New value: copy ${nums[read]} to index ${write}.
+      write++;   //@ ${write} values kept so far.
+    }
+  }
+  return write;   //< The first ${write} slots hold the unique values.
+}
+=== trapping-rain | Two pointers | Pointers with running maximums | 42 Trapping Rain Water
+naive: For each bar, scan left and right for the tallest wall: O(n²).
+idea: Water above a bar is min(tallest left, tallest right) − height. Move the pointer on the lower side: its limit is already known, because the other side has something at least as tall.
+use: Each answer depends on the max or min on both sides | You can prove which side is the bottleneck
+time: O(n) | Every step moves one pointer inward.
+space: O(1) | Two maximums instead of two arrays.
+trap: Update the maximum before adding water. Then the difference can never be negative.
+also: 11 Container With Most Water; 407 Trapping Rain Water II; 238 Product Except Self
+in: height=[0,1,0,2,1,0,1,3,2,1,2,1] => 6
+in: height=[4,2,0,3,2,5] => 9
+check: height.every(v=>v>=0) || 'Heights cannot be negative'
+vars: -height left right maxLeft maxRight water
+view: row('height',height,{bars:true,p:{left,right},fill:j=>T.w[j]||0,c:j=>j===left||j===right?'on':j<left||j>right?'ok':''})
+call: trap(height)
+setup: T.w = [];
+code:
+function trap(height: number[]): number {
+  let left = 0;
+  let right = height.length - 1;
+  let maxLeft = 0;
+  let maxRight = 0;
+  let water = 0;   //@ No walls known yet on either side.
+  while (left < right) {
+    if (height[left] < height[right]) {
+      maxLeft = Math.max(maxLeft, height[left]);   //@ Left bar ${height[left]} < right bar ${height[right]}, so the left side is the limit. maxLeft = ${maxLeft}.
+      //! T.w[left] = maxLeft - height[left];
+      water += maxLeft - height[left];   //@ Index ${left} holds ${maxLeft} − ${height[left]} = ${maxLeft - height[left]}. Total ${water}.
+      left++;
+    } else {
+      maxRight = Math.max(maxRight, height[right]);   //@ Right bar ${height[right]} ≤ left bar ${height[left]}, so the right side is the limit. maxRight = ${maxRight}.
+      //! T.w[right] = maxRight - height[right];
+      water += maxRight - height[right];   //@ Index ${right} holds ${maxRight} − ${height[right]} = ${maxRight - height[right]}. Total ${water}.
+      right--;
+    }
+  }
+  return water;   //< ${water} units of water are trapped.
+}
+=== fixed-window | Sliding window | Fixed-size window | 643 Maximum Average Subarray I
+naive: Sum each window from scratch: O(n · k).
+idea: Neighbouring windows share k − 1 elements. Add the one that enters, subtract the one that leaves, and each window costs O(1).
+use: "Subarray of size k" | A sum or count you can update as items enter and leave
+time: O(n) | Each element enters once and leaves once.
+space: O(1) | One running sum.
+trap: Record an answer only once the window is full (right ≥ k − 1).
+also: 567 Permutation in String; 438 Find All Anagrams in a String; 1456 Maximum Vowels in a Substring
+in: nums=[1,12,-5,-6,50,3]; k=4 => 12.75
+in: nums=[5,2,8,1]; k=2 => 5
+check: k>=1&&k<=nums.length || 'k must be between 1 and the length of nums'
+vars: -nums k right sum best
+view: row('nums',nums,{p:{right,left:right===undefined?undefined:Math.max(0,T.l||0)},c:j=>j===right?'on':between(j,T.l||0,right)?'win':''})
+call: findMaxAverage(nums, k)
+code:
+function findMaxAverage(nums: number[], k: number): number {
+  let sum = 0;
+  let best = -Infinity;
+  for (let right = 0; right < nums.length; right++) {
+    sum += nums[right];   //@ ${nums[right]} enters. sum = ${sum}.
+    if (right >= k) {
+      //! T.l = right - k + 1;
+      sum -= nums[right - k];   //@ ${nums[right - k]} leaves, so the window is back to ${k} elements. sum = ${sum}.
+    }
+    if (right >= k - 1) {
+      best = Math.max(best, sum);   //@ The window is full. Best sum so far: ${best}.
+    }
+  }
+  return best / k;   //< Best average: ${best} ÷ ${k} = ${fmt(best / k)}.
+}
+=== longest-window | Sliding window | Longest valid window | 3 Longest Substring Without Repeating Characters
+naive: Check every substring for repeats: O(n³), or O(n²) with a set per start.
+idea: Grow the window on the right. When it breaks the rule, shrink from the left until it is valid again. A window that is invalid stays invalid when it grows, so left never has to move back.
+use: "Longest substring or subarray such that..." | Adding items can only break the rule, removing can only fix it
+time: O(n) | Each character enters and leaves the window at most once, despite the nested loop.
+space: O(min(n, alphabet)) | The set holds the characters in the window.
+ds: inWindow Set
+trap: Update the answer after shrinking, when the window is valid again.
+also: 424 Longest Repeating Character Replacement; 1004 Max Consecutive Ones III; 904 Fruit Into Baskets
+in: s="abcabcbb" => 3
+in: s="pwwkew" => 3
+in: s="bbbb" => 1
+vars: -s left right best inWindow
+view: row('s',s,{p:{left,right},c:j=>j===right?'on':between(j,left,right)?'win':j<left?'dim':''}), items('inWindow',inWindow,{c:x=>x===s[right]?'on':''})
+call: lengthOfLongestSubstring(s)
+code:
+function lengthOfLongestSubstring(s: string): number {
+  const inWindow = new Set<string>();
+  let left = 0;
+  let best = 0;
+  for (let right = 0; right < s.length; right++) {   //@ "${s[right]}" wants to enter. ${inWindow.has(s[right]) ? 'It is already in the window.' : 'It is new.'}
+    while (inWindow.has(s[right])) {
+      inWindow.delete(s[left]);   //@ Remove "${s[left]}" from the left side.
+      left++;   //@ left = ${left}.
+    }
+    inWindow.add(s[right]);   //@ The window "${s.slice(left, right + 1)}" has no repeats.
+    best = Math.max(best, right - left + 1);   //@ Its length is ${right - left + 1}. Best so far: ${best}.
+  }
+  return best;   //< The longest has length ${best}.
+}
+=== shortest-window | Sliding window | Shortest valid window | 209 Minimum Size Subarray Sum
+naive: For each start, extend until the sum is large enough: O(n²).
+idea: Grow until the window is valid, then shrink while it stays valid and record each length. The mirror image of the longest-window pattern.
+use: "Smallest or shortest subarray such that..." | All numbers are positive, so shrinking always lowers the sum
+time: O(n) | left and right each move at most n times.
+space: O(1) | One running sum.
+trap: Update the answer inside the shrink loop, while the window is still valid. Negative numbers break this pattern; use prefix sums.
+also: 76 Minimum Window Substring; 862 Shortest Subarray with Sum at Least K; 1658 Minimum Operations to Reduce X to Zero
+in: nums=[2,3,1,2,4,3]; target=7 => 2
+in: nums=[1,1,1]; target=11 => 0
+check: target>0&&nums.every(v=>v>0) || 'This pattern needs positive numbers and a positive target'
+vars: -nums target left right sum best
+view: row('nums',nums,{p:{left,right},c:j=>j===right?'on':between(j,left,right)?'win':j<left?'dim':''})
+call: minSubArrayLen(target, nums)
+code:
+function minSubArrayLen(target: number, nums: number[]): number {
+  let left = 0;
+  let sum = 0;
+  let best = Infinity;
+  for (let right = 0; right < nums.length; right++) {
+    sum += nums[right];   //@ ${nums[right]} enters. sum = ${sum}, ${sum >= target ? 'which reaches' : 'still below'} ${target}.
+    while (sum >= target) {
+      best = Math.min(best, right - left + 1);   //@ Valid window of length ${right - left + 1}. Best: ${best}.
+      sum -= nums[left];
+      left++;   //@ Drop ${nums[left - 1]} and see if a shorter window still works. sum = ${sum}.
+    }
+  }
+  return best === Infinity ? 0 : best;   //< ${best === Infinity ? 'No window reaches the target.' : `The shortest window has length ${best}.`}
+}
+=== window-counts | Sliding window | Window with required counts | 76 Minimum Window Substring
+naive: Check every substring against the required counts: O(n² · alphabet).
+idea: need tracks how many of each character the window still owes; missing is the total still owed. When missing reaches 0 the window is valid, so shrink it. One number answers "is it valid?" without comparing maps.
+use: The window must contain a given multiset | Anagram or permutation inside a string
+time: O(n + m) | Each character of s enters and leaves once; m to count t.
+space: O(alphabet) | One count per distinct character.
+ds: need Hash map
+trap: Counts may go negative: that means a surplus. Change missing only when a count was above 0.
+also: 567 Permutation in String; 438 Find All Anagrams in a String; 30 Substring with Concatenation of All Words
+in: s="adobecodebanc"; t="abc" => "banc"
+in: s="aabbc"; t="abc" => "abbc"
+in: s="ab"; t="bb" => ""
+check: t.length>0 || 't cannot be empty'
+vars: -s -t left right missing need bestStart bestLen
+view: row('s',s,{p:{left,right},c:j=>j===right?'on':between(j,left,right)?'win':j<left?'dim':''}), kv('need',need,{hot:s[right],note:'negative = surplus'}), bestLen<Infinity?items('best window',[s.slice(bestStart,bestStart+bestLen)]):''
+call: minWindow(s, t)
+code:
+function minWindow(s: string, t: string): string {
+  const need = new Map<string, number>();
+  for (const ch of t) need.set(ch, (need.get(ch) ?? 0) + 1);
+  let missing = t.length;   //@ The window owes ${missing} characters in total.
+  let left = 0;
+  let bestStart = 0;
+  let bestLen = Infinity;
+  for (let right = 0; right < s.length; right++) {
+    const count = need.get(s[right]) ?? 0;
+    if (count > 0) missing--;
+    need.set(s[right], count - 1);   //@ "${s[right]}" enters. ${count > 0 ? 'It was owed' : 'It was not needed'}; ${missing} still missing.
+    while (missing === 0) {
+      if (right - left + 1 < bestLen) {
+        bestStart = left;
+        bestLen = right - left + 1;   //@ "${s.slice(left, right + 1)}" has everything and is the shortest so far.
+      }
+      const out = s[left];
+      need.set(out, need.get(out)! + 1);
+      if (need.get(out)! > 0) missing++;
+      left++;   //@ Drop "${out}" from the left. ${missing ? 'Now it is owed again, so stop shrinking.' : 'It was surplus, so the window is still valid.'}
+    }
+  }
+  return bestLen === Infinity ? '' : s.slice(bestStart, bestStart + bestLen);   //< ${bestLen === Infinity ? 'No window contains all of t.' : `The shortest window is "${s.slice(bestStart, bestStart + bestLen)}".`}
+}
+=== monotonic-deque | Sliding window | Monotonic deque | 239 Sliding Window Maximum
+naive: Scan all k elements of each window: O(n · k).
+idea: If a newer number is at least as big as an older one, the older can never be the maximum again. Delete such numbers from the back. The deque then stays in decreasing order and the front is always the maximum.
+use: Max or min of every window | A DP whose transition takes the best of the last k states
+time: O(n) | Each index is pushed once and removed at most once.
+space: O(k) | The deque holds indices from one window. The output is extra.
+ds: deque Deque
+trap: Store indices, not values. You need the index to know when the front has left the window. shift() on a JS array is O(n); a head pointer keeps the bound strict.
+also: 1438 Longest Subarray With Absolute Diff ≤ Limit; 862 Shortest Subarray with Sum at Least K; 1696 Jump Game VI
+in: nums=[1,3,-1,-3,5,3,6,7]; k=3 => [3,3,5,5,6,7]
+in: nums=[9,8,7,6]; k=2 => [9,8,7]
+check: k>=1&&k<=nums.length || 'k must be between 1 and the length of nums'
+vars: -nums k i deque out
+view: row('nums',nums,{p:{i},c:j=>j===i?'on':j===(deque||[])[0]?'cmp':between(j,i-k+1,i)?'win':''}), items('deque',deque,{t:j=>`i${j}: ${nums[j]}`,c:(j,d)=>d===0?'cmp':''}), items('out',out)
+call: maxSlidingWindow(nums, k)
+code:
+function maxSlidingWindow(nums: number[], k: number): number[] {
+  const deque: number[] = []; // indices, values decreasing
+  const out: number[] = [];
+  for (let i = 0; i < nums.length; i++) {   //@ ${nums[i]} arrives at index ${i}.
+    if (deque.length > 0 && deque[0] <= i - k) {
+      deque.shift();   //@ The front index has left the window. Remove it.
+    }
+    while (deque.length > 0 && nums[deque[deque.length - 1]] <= nums[i]) {
+      deque.pop();   //@ The back value is ≤ ${nums[i]} and older, so it can never win. Remove it.
+    }
+    deque.push(i);   //@ Add index ${i} at the back. Values in the deque decrease from front to back.
+    if (i >= k - 1) {
+      out.push(nums[deque[0]]);   //@ The front, ${nums[deque[0]]}, is the maximum of this window.
+    }
+  }
+  return out;   //< One maximum per window.
+}
+=== binary-search | Binary search | Classic binary search | 704 Binary Search
+naive: Scan from the start: O(n).
+idea: Compare with the middle. In a sorted array that one comparison rules out half of what is left.
+use: Sorted input and you want an exact match | The required time is O(log n)
+time: O(log n) | The range halves each time: 1,000,000 elements need about 20 checks.
+space: O(1) | Three indices.
+trap: With an inclusive hi, the loop is lo <= hi and the updates are mid ± 1. Mixing conventions causes infinite loops.
+also: 74 Search a 2D Matrix; 35 Search Insert Position; 374 Guess Number Higher or Lower
+in: nums=[1,3,5,8,12,15,20,23,31]; target=20 => 6
+in: nums=[1,3,5,8,12]; target=4 => -1
+check: sorted(nums) || 'nums must be sorted in ascending order'
+vars: -nums target lo mid hi
+view: row('nums',nums,{p:{lo,mid,hi},c:j=>j<lo||j>hi?'dim':j===mid?'on':'win'})
+call: search(nums, target)
+code:
+function search(nums: number[], target: number): number {
+  let lo = 0;
+  let hi = nums.length - 1;   //@ The target could be anywhere from index ${lo} to ${hi}.
+  while (lo <= hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);   //@ Middle index ${mid} holds ${nums[mid]}.
+    if (nums[mid] === target) {
+      return mid;   //< Found ${target} at index ${mid}.
+    }
+    if (nums[mid] < target) {
+      lo = mid + 1;   //@ ${nums[mid]} < ${target}: discard index ${mid} and everything left of it.
+    } else {
+      hi = mid - 1;   //@ ${nums[mid]} > ${target}: discard index ${mid} and everything right of it.
+    }
+  }
+  return -1;   //< lo passed hi, so ${target} is not here.
+}
+=== lower-bound | Binary search | Find a boundary | 34 Find First and Last Position
+naive: Find any match, then walk outward: O(n) when all values are equal.
+idea: Search for the first index where a yes/no condition turns true, here nums[i] ≥ target. Never stop early: when mid qualifies, keep it and look further left. First and last position are both boundaries.
+use: First or last occurrence, insert position | Any sorted false…false true…true sequence
+time: O(log n) | Two binary searches.
+space: O(1) | Indices only.
+trap: hi starts at nums.length, not length − 1: the boundary may lie past the end.
+also: 35 Search Insert Position; 278 First Bad Version; 744 Find Smallest Letter Greater Than Target
+in: nums=[5,7,7,8,8,8,10]; target=8 => [3,5]
+in: nums=[5,7,7,8]; target=6 => [-1,-1]
+check: sorted(nums) || 'nums must be sorted in ascending order'
+vars: -nums target x lo mid hi first
+view: row('nums',nums,{p:{lo,mid,hi},c:j=>j===mid?'on':lo===undefined?(j===first?'ok':''):j<lo||j>=hi?'dim':'win'})
+call: searchRange(nums, target)
+code:
+function lowerBound(nums: number[], x: number): number {
+  let lo = 0;
+  let hi = nums.length;   //@ Find the first index with a value ≥ ${x}. It could be ${hi}, past the end.
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);   //@ Is nums[${mid}] = ${nums[mid]} ≥ ${x}? ${nums[mid] >= x ? 'Yes.' : 'No.'}
+    if (nums[mid] >= x) {
+      hi = mid;   //@ ${mid} may be the boundary. Keep it and search to its left.
+    } else {
+      lo = mid + 1;   //@ ${mid} is too small, so the boundary is to its right.
+    }
+  }
+  return lo;   //< lo and hi met: the boundary is index ${lo}.
+}
+
+function searchRange(nums: number[], target: number): number[] {
+  const first = lowerBound(nums, target);   //@ The first value ≥ ${target} is at index ${first}.
+  if (nums[first] !== target) {
+    return [-1, -1];   //< ${target} does not occur.
+  }
+  return [first, lowerBound(nums, target + 1) - 1];   //< The last ${target} sits just before the first value ≥ ${target + 1}.
+}
+=== rotated-search | Binary search | Rotated array | 33 Search in Rotated Sorted Array
+naive: Scan: O(n).
+idea: Cut a rotated sorted array anywhere and at least one half is properly sorted. Find which, check whether the target lies inside it, and discard the other half.
+use: Sorted array that was rotated | You can tell which half behaves normally
+time: O(log n) | Half the range is discarded each time.
+space: O(1) | Indices only.
+trap: Use <= in nums[lo] <= nums[mid], so a one-element left half counts as sorted. Duplicates break this test (LC 81).
+also: 153 Find Minimum in Rotated Sorted Array; 81 Search in Rotated Sorted Array II; 162 Find Peak Element
+in: nums=[4,5,6,7,0,1,2]; target=0 => 4
+in: nums=[6,7,1,2,3,4,5]; target=6 => 0
+in: nums=[4,5,1,2]; target=3 => -1
+check: nums.filter((v,i)=>v>=nums[(i+1)%nums.length]).length<=1 || 'nums must be a rotated sorted array without duplicates'
+vars: -nums target lo mid hi
+view: row('nums',nums,{bars:nums.every(v=>v>=0),p:{lo,mid,hi},c:j=>j<lo||j>hi?'dim':j===mid?'on':between(j,T.a,T.b)?'cmp':'win'})
+call: search(nums, target)
+code:
+function search(nums: number[], target: number): number {
+  let lo = 0;
+  let hi = nums.length - 1;   //@ Search the whole array for ${target}.
+  while (lo <= hi) {
+    //! T.a = undefined;
+    const mid = lo + Math.floor((hi - lo) / 2);   //@ mid = ${mid}, value ${nums[mid]}.
+    if (nums[mid] === target) {
+      return mid;   //< Found ${target} at index ${mid}.
+    }
+    if (nums[lo] <= nums[mid]) {   //! T.a = lo; T.b = mid;   //@ ${nums[lo]} ≤ ${nums[mid]}, so the left half is sorted.
+      if (nums[lo] <= target && target < nums[mid]) {
+        hi = mid - 1;   //@ ${target} lies between ${nums[lo]} and ${nums[mid]}: keep the left half.
+      } else {
+        lo = mid + 1;   //@ ${target} is not in the sorted left half: keep the right half.
+      }
+    } else {   //! T.a = mid; T.b = hi;   //@ ${nums[lo]} > ${nums[mid]}, so the right half is sorted.
+      if (nums[mid] < target && target <= nums[hi]) {
+        lo = mid + 1;   //@ ${target} lies between ${nums[mid]} and ${nums[hi]}: keep the right half.
+      } else {
+        hi = mid - 1;   //@ ${target} is not in the sorted right half: keep the left half.
+      }
+    }
+  }
+  return -1;   //< ${target} is not in the array.
+}
+=== search-on-answer | Binary search | Search on the answer | 875 Koko Eating Bananas
+naive: Try speed 1, 2, 3, … until one works: O(max · n).
+idea: The array is not sorted, but the answers are: if speed 6 is fast enough, so is every higher speed. Binary-search the speed and test each candidate with a simple O(n) check.
+use: "Minimum capacity, speed or days such that..." | Checking a candidate is easy and feasibility flips only once
+time: O(n log m) | m = largest pile. About log m candidate speeds, each checked in O(n).
+space: O(1) | A few numbers.
+trap: The low end must be 1. Speed 0 divides by zero.
+also: 1011 Capacity To Ship Packages Within D Days; 410 Split Array Largest Sum; 1482 Minimum Days to Make m Bouquets
+in: piles=[3,6,7,11]; h=8 => 4
+in: piles=[5,9,4]; h=3 => 9
+check: piles.length>0&&piles.every(p=>p>0&&p<=16)&&h>=piles.length || 'Use piles from 1 to 16 and h at least the number of piles'
+vars: -piles h lo mid hi hours
+view: row('piles',piles,{bars:true}), row('candidate speeds',Array.from({length:Math.max(...piles)},(_,i)=>i+1),{idx:false,p:{lo:lo-1,mid:mid-1,hi:hi-1},c:j=>j+1<lo||j+1>hi?'dim':j+1===mid?'on':'win'})
+call: minEatingSpeed(piles, h)
+code:
+function minEatingSpeed(piles: number[], h: number): number {
+  let lo = 1;
+  let hi = Math.max(...piles);   //@ The answer is between 1 and the largest pile, ${hi}.
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);   //@ Test speed ${mid}.
+    let hours = 0;
+    for (const pile of piles) hours += Math.ceil(pile / mid);   //@ At ${mid} per hour it takes ${hours} hours. The limit is ${h}.
+    if (hours <= h) {
+      hi = mid;   //@ Fast enough. ${mid} may be the answer, but try slower.
+    } else {
+      lo = mid + 1;   //@ Too slow. The answer is at least ${mid + 1}.
+    }
+  }
+  return lo;   //< ${lo} is the slowest speed that works.
+}

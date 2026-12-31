@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "algo-visualizer",
+  "compatibility_date": "2026-12-30",
+  // Generates public/algos.js before every deploy, including Cloudflare's own builds.
+  "build": { "command": "npm run build" },
+  // Static files only: there is no Worker script to run or pay for.
+  "assets": { "directory": "./public" }
+}

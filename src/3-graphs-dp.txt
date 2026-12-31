@@ -1,0 +1,974 @@
+=== grid-dfs | Graphs | Flood fill (grid DFS) | 200 Number of Islands
+naive: No shortcut exists: every cell must be read. The point is to read each only once.
+idea: A grid is a graph: cells are nodes and side-by-side cells are edges. Each time you find unvisited land, that is a new island; sink all of it so it is never counted again.
+use: Count or measure connected regions in a grid | "Connected" means up, down, left, right
+time: O(m · n) | Each cell is sunk once and checked from at most four neighbours.
+space: O(m · n) | The call stack, if the whole grid is one island.
+ds: call stack = Call stack; board Grid
+trap: Mark a cell before recursing. Marking it afterwards makes two neighbours call each other forever.
+also: 695 Max Area of Island; 130 Surrounded Regions; 417 Pacific Atlantic Water Flow; 733 Flood Fill
+in: board=[[1,1,0,0],[1,0,0,1],[0,0,1,1]] => 2
+in: board=[[1,0,1],[0,1,0],[1,0,1]] => 5
+check: board.every(r=>r.every(v=>v===0||v===1)) || 'Use 1 for land and 0 for water'
+vars: -board r c islands
+view: grid('board',board,{c:(i,j)=>i===r&&j===c?'on':T.v[i+','+j]?'g'+T.v[i+','+j]%3:board[i][j]?'win':'dim'}), stack(T0(T))
+setup: T.c = {}; T.v = {};
+call: numIslands(board)
+code:
+function numIslands(board: number[][]): number {
+  let islands = 0;
+
+  function sink(r: number, c: number): void {
+    if (r < 0 || r >= board.length || c < 0 || c >= board[0].length) return;
+    if (board[r][c] === 0) return;
+    //! enter(T.c, r + ',' + c); T.v[r + ',' + c] = islands;
+    board[r][c] = 0;   //@ Sink (${r}, ${c}) so it is not visited again, then try its four neighbours.
+    sink(r + 1, c);
+    sink(r - 1, c);
+    sink(r, c + 1);
+    sink(r, c - 1);   //@ All neighbours of (${r}, ${c}) are done. Return. //! leave(T.c);
+  }
+
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[0].length; c++) {
+      if (board[r][c] === 1) {
+        islands++;   //@ Unvisited land at (${r}, ${c}): island number ${islands}.
+        sink(r, c);
+      }
+    }
+  }
+  return islands;   //< ${islands} island(s).
+}
+=== bfs-shortest-path | Graphs | BFS shortest path | 1926 Nearest Exit from Entrance in Maze
+naive: DFS over all paths and keep the shortest: exponential.
+idea: BFS explores in rings: everything 1 step away, then 2 steps, and so on. So the first time it reaches a target, no shorter path exists.
+use: Fewest steps, and every step costs the same | Grids, word ladders, or states with moves between them
+time: O(m · n) | Each cell enters the queue at most once.
+space: O(m · n) | The queue and the visited marks.
+ds: queue Queue; dist Grid
+trap: Mark a cell as visited when it enters the queue, not when it leaves. Otherwise it is queued many times. If steps have different costs, use Dijkstra.
+also: 127 Word Ladder; 1091 Shortest Path in Binary Matrix; 752 Open the Lock; 433 Minimum Genetic Mutation
+in: maze=["+++++","+...+","+.+..","+.+++","+.+++"]; start=[4,1] => 7
+in: maze=["++++.","+...+","+.+.+","+.+++"]; start=[3,1] => -1
+check: start.length===2&&maze[start[0]]&&maze[start[0]][start[1]]&&maze[start[0]][start[1]]!=='+' || 'start must be [row, column] of an open cell'
+vars: -maze -start r c steps queue dist
+view: grid('dist',dist||maze.map(x=>[...x].map(()=>-1)),{t:(v,i,j)=>maze[i][j]==='+'?'':v<0?'·':v,c:(i,j)=>maze[i][j]==='+'?'wall':i===r&&j===c?'on':dist&&dist[i][j]>=0?((queue||[]).slice(T.h||0).some(q=>q[0]===i&&q[1]===j)?'cmp':'win'):'',note:'steps from the start'}), items('queue',(queue||[]).slice(T.h||0),{t:q=>`(${q[0]}, ${q[1]})`})
+call: nearestExit(maze, start)
+code:
+function nearestExit(maze: string[], start: number[]): number {
+  const rows = maze.length;
+  const cols = maze[0].length;
+  const dist = maze.map(line => new Array<number>(line.length).fill(-1));
+  const queue: number[][] = [start];
+  dist[start[0]][start[1]] = 0;   //@ The start is 0 steps from itself.
+  for (let head = 0; head < queue.length; head++) {
+    const [r, c] = queue[head];   //! T.h = head + 1;
+    const steps = dist[r][c];   //@ Take (${r}, ${c}) from the front: ${steps} step(s) from the start.
+    const onBorder = r === 0 || c === 0 || r === rows - 1 || c === cols - 1;
+    if (onBorder && steps > 0) {
+      return steps;   //< It is on the border. BFS reached it first in ${steps} steps, so that is the shortest.
+    }
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (maze[nr]?.[nc] === undefined || maze[nr][nc] === '+') continue;
+      if (dist[nr][nc] !== -1) continue; // already queued
+      dist[nr][nc] = steps + 1;
+      queue.push([nr, nc]);   //@ (${nr}, ${nc}) is new: ${steps + 1} step(s). Add it at the back.
+    }
+  }
+  return -1;   //< The queue is empty and no exit was reached.
+}
+=== multi-source-bfs | Graphs | Multi-source BFS | 994 Rotting Oranges
+naive: Run one BFS per rotten orange and take the minimum per cell: O((m · n)²).
+idea: Put every source in the queue at time 0. The waves spread together, and each cell is reached first by its nearest source.
+use: Distance to the nearest of many starting points | Something spreads one step per time unit
+time: O(m · n) | Each cell enters the queue at most once.
+space: O(m · n) | The queue.
+ds: queue Queue; board Grid
+trap: Count the fresh oranges first. At the end, a count above 0 means some were unreachable.
+also: 542 01 Matrix; 286 Walls and Gates; 1162 As Far from Land as Possible; 417 Pacific Atlantic Water Flow
+in: board=[[2,1,1],[1,1,0],[0,1,1]] => 4
+in: board=[[2,1,1],[0,1,1],[1,0,1]] => -1
+in: board=[[0,2]] => 0
+check: board.every(r=>r.every(v=>v>=0&&v<=2)) || 'Use 0 = empty, 1 = fresh, 2 = rotten'
+vars: -board minutes fresh queue r c
+view: grid('board',board,{c:(i,j)=>i===r&&j===c?'on':board[i][j]===2?((queue||[]).some(q=>q[0]===i&&q[1]===j)?'cmp':'bad'):board[i][j]===1?'win':'dim',note:'0 empty, 1 fresh, 2 rotten'}), items('queue',queue,{t:q=>`(${q[0]}, ${q[1]})`})
+call: orangesRotting(board)
+code:
+function orangesRotting(board: number[][]): number {
+  let queue: number[][] = [];
+  let fresh = 0;
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[0].length; c++) {
+      if (board[r][c] === 2) queue.push([r, c]);
+      if (board[r][c] === 1) fresh++;
+    }
+  }
+  let minutes = 0;   //@ The queue starts with ${queue.length} rotten orange(s). Fresh ones: ${fresh}.
+  while (queue.length > 0 && fresh > 0) {
+    const nextQueue: number[][] = [];
+    for (const [r, c] of queue) {
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (board[nr]?.[nc] === 1) {
+          board[nr][nc] = 2;
+          fresh--;
+          nextQueue.push([nr, nc]);   //@ (${r}, ${c}) rots its neighbour (${nr}, ${nc}). ${fresh} fresh left.
+        }
+      }
+    }
+    minutes++;
+    queue = nextQueue;   //@ Minute ${minutes} is over. The next wave has ${queue.length} orange(s).
+  }
+  return fresh === 0 ? minutes : -1;   //< ${fresh === 0 ? `All rotten after ${minutes} minute(s).` : `${fresh} orange(s) could not be reached.`}
+}
+=== topological-sort | Graphs | Topological sort (Kahn) | 210 Course Schedule II
+naive: Scan all courses again and again for one with no open prerequisites: O(n · (n + e)).
+idea: A node with no incoming edges can go first. Remove it, and its neighbours lose an incoming edge; some of them drop to zero and are ready next. If nodes remain but none is ready, there is a cycle.
+use: Order with dependencies: builds, courses, packages | Detect a cycle in a directed graph
+time: O(n + e) | Each node is queued once and each edge is removed once.
+space: O(n + e) | The adjacency list and the counts.
+ds: next Adjacency list; indegree Array; queue Queue
+trap: Get the edge direction right: [a, b] means b before a, so the edge goes b → a.
+also: 207 Course Schedule; 269 Alien Dictionary; 310 Minimum Height Trees; 2115 Find All Possible Recipes
+in: n=6; prerequisites=[[1,0],[2,0],[3,1],[3,2],[4,2],[5,3],[5,4]] => [0,1,2,3,4,5]
+in: n=4; prerequisites=[[1,0],[2,1],[3,2],[1,3]] => []
+check: n>=1&&n<=9&&prerequisites.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each pair is [course, prerequisite] below n'
+vars: -n -prerequisites course after indegree queue order
+view: graph('courses',n,prerequisites.map(([a,b])=>[b,a]),{dir:1,c:i=>i===course?'on':(order||[]).includes(i)?'ok':(queue||[]).slice(T.h||0).includes(i)?'cmp':'',ec:e=>(order||[]).includes(e[0])?(e[0]===course&&e[1]===after?'on':'gone'):'',s:i=>indegree?'in: '+indegree[i]:''}), items('queue',(queue||[]).slice(T.h||0)), items('order',order,{c:()=>'ok'})
+call: findOrder(n, prerequisites)
+code:
+function findOrder(n: number, prerequisites: number[][]): number[] {
+  const next: number[][] = Array.from({ length: n }, () => []);
+  const indegree: number[] = new Array(n).fill(0);
+  for (const [course, before] of prerequisites) {
+    next[before].push(course);
+    indegree[course]++;
+  }   
+  const queue: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (indegree[i] === 0) queue.push(i);
+  }   
+  const order: number[] = [];   //@ Edges point from prerequisite to course. Courses with nothing before them start in the queue.
+  for (let head = 0; head < queue.length; head++) {
+    const course = queue[head];   //! T.h = head + 1;
+    order.push(course);   //@ Course ${course} has no open prerequisites. Take it.
+    for (const after of next[course]) {
+      indegree[after]--;   //@ Remove edge ${course} → ${after}. Course ${after} now waits for ${indegree[after]}.
+      if (indegree[after] === 0) {
+        queue.push(after);   //@ Course ${after} is ready. Queue it.
+      }
+    }
+  }
+  return order.length === n ? order : [];   //< ${order.length === n ? 'Every course is placed.' : `Only ${order.length} of ${n} could be placed. The rest wait on each other: a cycle.`}
+}
+=== dfs-cycle | Graphs | Cycle detection with three states | 207 Course Schedule
+naive: Start a DFS from every node and look for a way back to it: O(n · (n + e)).
+idea: Colour each node: unvisited, on the current path, or finished. Meeting a node on the current path means the path loops. Meeting a finished node is harmless, since everything below it was already checked.
+use: Cycles in a directed graph | Deadlocks or circular imports
+time: O(n + e) | Each node is explored once and each edge is followed once.
+space: O(n + e) | The adjacency list plus the call stack.
+ds: state Array; next Adjacency list; call stack = Call stack
+trap: Two states are not enough for a directed graph: two paths may meet at the same node without any cycle.
+also: 802 Find Eventual Safe States; 210 Course Schedule II; 785 Is Graph Bipartite?
+in: n=5; prerequisites=[[1,0],[2,0],[3,1],[3,2],[4,3],[1,4]] => false
+in: n=4; prerequisites=[[1,0],[2,0],[3,1],[3,2]] => true
+check: n>=1&&n<=9&&prerequisites.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each pair is [course, prerequisite] below n'
+vars: -n -prerequisites node after state
+view: graph('courses',n,prerequisites.map(([a,b])=>[b,a]),{dir:1,c:i=>i===T.bad?'bad':i===node?'on':state&&state[i]===1?'win':state&&state[i]===2?'ok':'',ec:e=>e[0]===node&&e[1]===after?'on':'',s:i=>state?['new','on path','done'][state[i]]:''}), stack(T0(T))
+setup: T.c = {};
+call: canFinish(n, prerequisites)
+code:
+function canFinish(n: number, prerequisites: number[][]): boolean {
+  const next: number[][] = Array.from({ length: n }, () => []);
+  for (const [course, before] of prerequisites) next[before].push(course);
+  // 0 = unvisited, 1 = on the current path, 2 = finished
+  const state: number[] = new Array(n).fill(0);   //@ Every node starts unvisited.
+
+  function hasCycle(node: number): boolean {
+    //! enter(T.c, 'hasCycle(' + node + ')');
+    state[node] = 1;   //@ Node ${node} joins the current path.
+    for (const after of next[node]) {
+      if (state[after] === 1) {
+        //! T.bad = after;
+        return true;   //< ${node} → ${after}, but ${after} is already on the current path. That is a cycle.
+      }
+      if (state[after] === 0 && hasCycle(after)) return true;
+      //! if (state[after] === 2) T.x = 1;
+    }
+    state[node] = 2;   //@ Everything reachable from ${node} is checked. Mark it finished. //! leave(T.c);
+    return false;
+  }
+
+  for (let i = 0; i < n; i++) {
+    if (state[i] === 0 && hasCycle(i)) {
+      return false;   //< A cycle exists, so the courses cannot all be taken.
+    }
+  }
+  return true;   //< No cycle anywhere.
+}
+=== union-find | Graphs | Union-Find (disjoint sets) | 684 Redundant Connection
+naive: Before adding each edge, run a DFS to see if its ends are already connected: O(n²).
+idea: Each group is a tree and its root is the group's name. Two nodes are connected exactly when they have the same root. Joining two groups changes one pointer.
+use: Connections are added over time | Count components, or find the edge that closes a cycle in an undirected graph
+time: O(n · α(n)) | α(n) is below 5 for any realistic n, so each find is close to O(1). That needs both path compression and union by size.
+space: O(n) | Two arrays.
+ds: parent Disjoint sets (array)
+trap: Compare roots, not parents. Two nodes in the same group can have different parents.
+also: 547 Number of Provinces; 323 Number of Connected Components; 721 Accounts Merge; 1319 Make Network Connected
+in: edges=[[0,1],[2,3],[1,2],[4,5],[0,3],[3,4]] => [0,3]
+in: edges=[[0,1],[0,2],[1,2]] => [1,2]
+check: edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<9)) || 'Each edge is [a, b] with nodes numbered 0 to 8'
+vars: -edges a b rootA rootB x parent size
+view: graph('graph',T.n,edges,{c:i=>i===a||i===b||i===x?'on':parent&&T.root?'g'+(T.root(i)%3):'',ec:(e,i)=>i===T.i?(T.bad?'bad':'on'):i<T.i?'ok':'ghost',note:'colour = root of the group'}), row('parent',parent,{c:i=>i===x||i===a||i===b?'on':parent[i]===i?'ok':''}), row('size',size)
+setup: T.n = Math.max(...edges.flat()) + 1; T.i = -1;
+call: findRedundantConnection(edges)
+code:
+function findRedundantConnection(edges: number[][]): number[] {
+  const n = Math.max(...edges.flat()) + 1;
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const size: number[] = new Array(n).fill(1);   //! T.root = i => { while (parent[i] !== i) i = parent[i]; return i; };   //@ Each node is its own root: ${n} separate groups.
+
+  function find(x: number): number {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]]; // path compression
+      x = parent[x];   //@ Move up to ${x}, shortening the path on the way.
+    }
+    return x;
+  }
+
+  for (const [a, b] of edges) {   //! T.i++;   //@ Next edge: ${a} – ${b}.
+    let rootA = find(a);
+    let rootB = find(b);   //@ The root of ${a} is ${rootA}. The root of ${b} is ${rootB}.
+    if (rootA === rootB) {
+      //! T.bad = 1;
+      return [a, b];   //< Same root: ${a} and ${b} are already connected. This edge closes a cycle.
+    }
+    if (size[rootA] < size[rootB]) [rootA, rootB] = [rootB, rootA];
+    parent[rootB] = rootA;
+    size[rootA] += size[rootB];   //@ Different groups. Attach the smaller root ${rootB} under ${rootA}. The group has ${size[rootA]} nodes.
+  }
+  return [];   //< No edge closes a cycle.
+}
+=== dijkstra | Graphs | Dijkstra's algorithm | 743 Network Delay Time
+naive: Try all paths: exponential. Bellman-Ford works in O(V · E).
+idea: Always settle the closest unsettled node. With no negative edges, any other route to it would pass through something farther away, so its distance is final.
+use: Shortest path with different non-negative weights | "Cheapest", "minimum effort" or "highest probability"
+time: O(E log E) | Each edge may push one heap entry. Often written O((V + E) log V).
+space: O(V + E) | The adjacency list, the distances and the heap.
+ds: heap Min-heap; dist Array; next Adjacency list
+trap: Skip outdated heap entries (d > dist[node]). Negative edges break the argument; use Bellman-Ford.
+also: 1631 Path With Minimum Effort; 1514 Path with Maximum Probability; 778 Swim in Rising Water; 787 Cheapest Flights
+in: times=[[0,1,4],[0,2,1],[2,1,2],[1,3,1],[2,3,5],[3,4,3]]; n=5; k=0 => 7
+in: times=[[0,1,1]]; n=3; k=0 => -1
+check: n<=9&&k>=0&&k<n&&times.every(e=>e.length===3&&Math.min(...e)>=0&&e[0]<n&&e[1]<n) || 'Each edge is [from, to, weight ≥ 0] with nodes below n'
+vars: -times -n -k d node to weight heap dist
+view: graph('network',n,times,{dir:1,c:i=>i===node?'on':T.done.has(i)?'ok':'',ec:e=>e[0]===node&&e[1]===to?'on':'',s:i=>dist?'d='+fmt(dist[i]):''}), heapTree('heap',heap&&heap.items,{t:x=>x[0],c:i=>i?'':'cmp'}), items('heap entries',heap&&heap.items,{t:x=>`node ${x[1]} at ${x[0]}`,note:'node and its distance'}), row('dist',dist)
+setup: T.done = new Set();
+helpers: MinHeap
+call: networkDelayTime(times, n, k)
+code:
+// Nodes are 0..n-1 here. LeetCode numbers them 1..n.
+function networkDelayTime(times: number[][], n: number, k: number): number {
+  const next: [number, number][][] = Array.from({ length: n }, () => []);
+  for (const [from, to, weight] of times) next[from].push([to, weight]);
+  const dist: number[] = new Array(n).fill(Infinity);
+  dist[k] = 0;
+  const heap = new MinHeap<[number, number]>((a, b) => a[0] < b[0]);
+  heap.push([0, k]);   //@ Node ${k} is at distance 0. All others are unknown, so ∞.
+  while (heap.size > 0) {
+    const [d, node] = heap.pop();
+    if (d > dist[node]) continue;   //< Pop node ${node} at distance ${d}. ${d > dist[node] ? `Outdated: we already know ${dist[node]}. Skip it.` : 'This is the closest unsettled node.'}
+    //! T.done.add(node);
+    for (const [to, weight] of next[node]) {
+      const candidate = d + weight;   //@ Through ${node}, node ${to} costs ${d} + ${weight} = ${candidate}. Known: ${fmt(dist[to])}.
+      if (candidate < dist[to]) {
+        dist[to] = candidate;
+        heap.push([candidate, to]);   //@ Better. Save ${candidate} and push node ${to}.
+      }
+    }
+  }
+  const last = Math.max(...dist);
+  return last === Infinity ? -1 : last;   //< ${last === Infinity ? 'Some node was never reached.' : `The farthest node is reached at time ${last}.`}
+}
+=== a-star | Graphs | A* search | -
+naive: BFS or Dijkstra. Both spread evenly in every direction, even away from the goal.
+idea: Dijkstra orders nodes by g, the cost so far. A* orders them by f = g + h, where h estimates the cost still to go. Nodes that lead toward the goal are taken first, so far fewer are explored. If h never overestimates, the first time the goal is taken its cost is the shortest.
+use: One start and one known goal, with a good distance estimate | Grids, maps, sliding puzzles
+time: O(E log E) | Worst case, the same as Dijkstra. Here a grid has about 4 edges per cell, so O(m · n · log(m · n)). A good h explores much less in practice.
+space: O(V) | The best known costs, and the heap. In general the heap can hold O(E) entries.
+ds: heap Min-heap; g Grid
+trap: h must never overestimate. Manhattan distance fits up, down, left and right moves. With diagonal moves it is too large, so use max(rows, columns) instead. With h = 0, A* is exactly Dijkstra.
+also: 1091 Shortest Path in Binary Matrix; 773 Sliding Puzzle; 752 Open the Lock; 675 Cut Off Trees for Golf Event
+labels: Wall in the way | Open grid | No path
+in: maze=[".......","...#...","...#...","...#...","......."]; start=[2,1]; goal=[1,5] => 7
+in: maze=[".......",".......",".......","......."]; start=[2,0]; goal=[1,5] => 6
+in: maze=["..#..","..#..","..#.."]; start=[1,0]; goal=[1,4] => -1
+check: maze.length>0&&maze.length<=8&&maze.every(l=>l.length===maze[0].length&&l.length<=8)&&[start,goal].every(p=>p.length===2&&(maze[p[0]]||'')[p[1]]!==undefined&&maze[p[0]][p[1]]!=='#') || 'Up to 8 rows of equal length, up to 8 wide; start and goal are [row, column] of open cells'
+vars: -maze -start -goal r c steps f heap g
+view: grid('g',g||maze.map(l=>[...l].map(()=>Infinity)),{t:(v,i,j)=>maze[i][j]==='#'?'':v<Infinity?v+'+'+T.d(i,j):i===goal[0]&&j===goal[1]?'goal':'',c:(i,j)=>maze[i][j]==='#'?'wall':i===r&&j===c?'on':T.path&&T.path.includes(i+','+j)?'cmp':T.done.has(i+','+j)?'ok':g&&g[i][j]<Infinity?'win':'',note:'g + h: steps so far + estimate to goal'}), items('heap',heap&&[...heap.items].sort((x,y)=>x[0]-y[0]||y[1]-x[1]),{t:x=>`(${x[2]}, ${x[3]}) f=${x[0]}`,c:(x,i)=>i?'':'cmp',note:'listed in the order they will leave'}), T.done.size?items('cells explored',[T.done.size]):''
+setup: T.done = new Set(); T.d = (r, c) => Math.abs(r - goal[0]) + Math.abs(c - goal[1]); T.from = {};
+helpers: MinHeap
+call: aStar(maze, start, goal)
+code:
+// '.' is open, '#' is a wall. Moves go up, down, left or right.
+function aStar(maze: string[], start: number[], goal: number[]): number {
+  // Manhattan distance: never more than the real number of steps
+  const h = (r: number, c: number) => Math.abs(r - goal[0]) + Math.abs(c - goal[1]);
+  const g = maze.map(line => new Array<number>(line.length).fill(Infinity));
+  // entries are [f, steps, row, column]; on a tie, prefer the one further along
+  const heap = new MinHeap<number[]>((a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] > b[1]));
+  g[start[0]][start[1]] = 0;
+  heap.push([h(start[0], start[1]), 0, start[0], start[1]]);   //@ The start has g = 0 and h = ${h(start[0], start[1])}, its distance to the goal if there were no walls.
+  while (heap.size > 0) {
+    const [f, steps, r, c] = heap.pop();
+    if (steps > g[r][c]) continue; // outdated entry
+    //! T.done.add(r + ',' + c);
+    if (r === goal[0] && c === goal[1]) {   //@ Take the lowest f: (${r}, ${c}) with f = ${steps} + ${f - steps} = ${f}.
+      //! T.path = []; for (let k = r + ',' + c; k; k = T.from[k]) T.path.push(k);
+      return steps;   //< That is the goal. The shortest path has ${steps} step(s).
+    }   //@ Take the lowest f: (${r}, ${c}) with f = ${steps} + ${f - steps} = ${f}.
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (maze[nr]?.[nc] !== '.') continue;
+      if (steps + 1 < g[nr][nc]) {
+        //! T.from[nr + ',' + nc] = r + ',' + c;
+        g[nr][nc] = steps + 1;
+        heap.push([steps + 1 + h(nr, nc), steps + 1, nr, nc]);   //@ (${nr}, ${nc}): g = ${steps + 1}, h = ${h(nr, nc)}, so f = ${steps + 1 + h(nr, nc)}. ${h(nr, nc) < h(r, c) ? 'Closer to the goal.' : 'Farther from the goal, so it waits.'}
+      }
+    }
+  }
+  return -1;   //< The heap is empty and the goal was never reached.
+}
+=== bellman-ford | Graphs | Bellman-Ford | 787 Cheapest Flights Within K Stops
+naive: DFS over every route with at most k stops: exponential in k.
+idea: After round i, dist holds the cheapest cost using at most i edges. One more pass over all edges allows one more edge. Stopping after k + 1 rounds enforces the stop limit.
+use: Negative edge weights | A limit on the number of edges
+time: O(k · E) | k + 1 passes over all edges. The full algorithm uses V − 1 passes: O(V · E).
+space: O(V) | Two arrays of distances.
+ds: dist Array; nextDist Array
+trap: Read from a copy of the last round. Updating in place lets one round use several edges and breaks the stop limit.
+also: 743 Network Delay Time; 1334 Find the City; 1928 Minimum Cost to Reach Destination in Time
+in: n=4; flights=[[0,1,1],[1,2,1],[2,3,1],[0,2,5],[0,3,9]]; src=0; dst=3; k=1 => 6
+in: n=3; flights=[[0,1,2],[1,2,2],[0,2,9]]; src=0; dst=2; k=0 => 9
+check: n<=9&&Math.min(src,dst)>=0&&src<n&&dst<n&&k>=0&&k<=6&&flights.every(e=>e.length===3&&Math.min(e[0],e[1])>=0&&e[0]<n&&e[1]<n) || 'Each flight is [from, to, price] with nodes below n; k from 0 to 6'
+vars: -n -flights src dst k round from to price dist nextDist
+view: graph('flights',n,flights,{dir:1,c:i=>i===from?'cmp':i===to?'on':i===src||i===dst?'win':'',ec:e=>e[0]===from&&e[1]===to?'on':'',s:i=>i===src?'src':i===dst?'dst':''}), row('dist',dist,{c:i=>i===from?'cmp':'',note:'last round'}), row('nextDist',nextDist,{c:i=>i===to?'on':'',note:'this round'})
+call: findCheapestPrice(n, flights, src, dst, k)
+code:
+function findCheapestPrice(
+  n: number, flights: number[][], src: number, dst: number, k: number,
+): number {
+  let dist: number[] = new Array(n).fill(Infinity);
+  dist[src] = 0;   //@ With 0 flights only city ${src} can be reached.
+  for (let round = 0; round <= k; round++) {
+    const nextDist = [...dist];   //@ Round ${round + 1}: allow up to ${round + 1} flight(s). Start from a copy.
+    for (const [from, to, price] of flights) {
+      if (dist[from] + price < nextDist[to]) {   //< ${from} → ${to}: ${fmt(dist[from])} + ${price} = ${fmt(dist[from] + price)}. This round's cost for ${to} is ${fmt(nextDist[to])}.
+        nextDist[to] = dist[from] + price;   //@ Cheaper. nextDist[${to}] = ${nextDist[to]}.
+      }
+    }
+    dist = nextDist;   //@ Round ${round + 1} is done.
+  }
+  return dist[dst] === Infinity ? -1 : dist[dst];   //< ${dist[dst] === Infinity ? 'No route within the limit.' : `The cheapest price is ${dist[dst]}.`}
+}
+=== kruskal | Graphs | Minimum spanning tree (Kruskal) | 1135 Connecting Cities With Minimum Cost
+naive: Try every set of n − 1 edges: exponential.
+idea: Take edges from cheapest to most expensive and keep each one that joins two separate groups. The cheapest edge between two groups is always safe to take.
+use: Connect everything at the lowest total cost | Edges can be sorted once up front
+time: O(E log E) | Sorting the edges dominates.
+space: O(V) | The disjoint sets.
+ds: groups Disjoint sets
+trap: Stop at n − 1 edges. If the edges run out first, the graph is not connected.
+also: 1584 Min Cost to Connect All Points; 1168 Optimize Water Distribution; 1489 Critical and Pseudo-Critical Edges
+in: n=5; edges=[[0,1,4],[0,2,1],[1,2,2],[1,3,5],[2,3,8],[3,4,3]] => 11
+in: n=4; edges=[[0,1,3],[2,3,4]] => -1
+check: n>=1&&n<=9&&edges.every(e=>e.length===3&&Math.min(e[0],e[1])>=0&&e[0]<n&&e[1]<n) || 'Each edge is [a, b, cost] with nodes below n'
+vars: -n -edges a b cost total used
+view: graph('cities',n,edges,{c:i=>i===a||i===b?'on':T.g?'g'+T.g.find(i)%3:'',ec:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'gone':'ghost',note:'colour = connected group'}), items('edges by cost',edges,{t:e=>`${e[0]}–${e[1]}: ${e[2]}`,c:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'dim':''})
+setup: T.k = {}; T.i = -1;
+helpers: UnionFind
+call: minimumCost(n, edges)
+code:
+function minimumCost(n: number, edges: number[][]): number {
+  edges.sort((x, y) => x[2] - y[2]);   //@ Sort edges by cost.
+  const groups = new UnionFind(n);   //! T.g = groups;
+  let total = 0;
+  let used = 0;
+  for (const [a, b, cost] of edges) {   //! T.i++;   //@ Cheapest remaining edge: ${a} – ${b}, cost ${cost}.
+    if (groups.union(a, b)) {
+      total += cost;
+      used++;   //! T.k[T.i] = 1;   //@ It joins two groups. Keep it. Total: ${total}.
+    } else {   //! T.k[T.i] = 0;   //@ ${a} and ${b} are already connected. Skip it.
+    }
+  }
+  return used === n - 1 ? total : -1;   //< ${used === n - 1 ? `${used} edges connect all ${n} cities for ${total}.` : `Only ${used} edges could be used, so some city is cut off.`}
+}
+=== floyd-warshall | Graphs | Floyd-Warshall | 1334 Find the City
+naive: Run Dijkstra from every node: O(V · E log E). Better on sparse graphs, but longer to write.
+idea: Allow intermediate stops one node at a time. When node k becomes available, the best i → j path is either the old one or i → k → j.
+use: Shortest paths between all pairs | Small, dense graphs (n up to about 400)
+time: O(V³) | Three nested loops.
+space: O(V²) | The distance table.
+ds: dist Matrix
+trap: The intermediate node k must be the outer loop. Another loop order gives wrong results.
+also: 1462 Course Schedule IV; 399 Evaluate Division; 2976 Minimum Cost to Convert String I
+in: n=4; edges=[[0,1,3],[1,2,1],[2,3,1],[1,3,4]] => [[0,3,4,5],[3,0,1,2],[4,1,0,1],[5,2,1,0]]
+check: n>=1&&n<=5&&edges.every(e=>e.length===3&&Math.min(...e)>=0&&e[0]<n&&e[1]<n) || 'n up to 5; each edge is [a, b, weight]'
+vars: -n -edges k i j dist
+view: graph('graph',n,edges,{c:x=>x===k?'cmp':x===i||x===j?'on':''}), grid('dist',dist,{rh:String,ch:String,c:(r,c)=>r===i&&c===j?'on':(r===i&&c===k)||(r===k&&c===j)?'cmp':'',note:'row = from, column = to'})
+call: allPairs(n, edges)
+code:
+// The all-pairs step of LC 1334. Edges go both ways.
+function allPairs(n: number, edges: number[][]): number[][] {
+  const dist = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)));
+  for (const [a, b, w] of edges) {
+    dist[a][b] = w;
+    dist[b][a] = w;
+  }
+  for (let k = 0; k < n; k++) {   //@ Node ${k} may now be used as a stop on the way.
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (dist[i][k] + dist[k][j] < dist[i][j]) {
+          dist[i][j] = dist[i][k] + dist[k][j];   //@ ${i} → ${k} → ${j} costs ${dist[i][k]} + ${dist[k][j]} = ${dist[i][j]}, which is shorter.
+        }
+      }
+    }
+  }
+  return dist;   //< The table holds the shortest distance between every pair.
+}
+=== subsets | Backtracking | Subsets (choose or skip) | 78 Subsets
+naive: This is the full search: there are 2ⁿ subsets and all must be produced.
+idea: Every node of the recursion tree is a subset. From each one, add only elements that come later, so [1, 2] appears but [2, 1] never does.
+use: All subsets or combinations | The order of elements does not matter
+time: O(n · 2ⁿ) | 2ⁿ subsets, each copied in up to n steps.
+space: O(n) | Depth of recursion and the path, not counting the output.
+ds: path Stack; calls = Recursion tree
+trap: Push a copy, [...path]. Pushing path itself stores the same array every time, and it ends up empty.
+also: 90 Subsets II; 77 Combinations; 131 Palindrome Partitioning; 784 Letter Case Permutation
+in: nums=[1,2,3] => [[],[1],[1,2],[1,2,3],[1,3],[2],[2,3],[3]]
+check: nums.length<=4 || 'Use at most 4 numbers: the tree doubles with each one'
+vars: -nums start i path out
+view: calls(T,{w:58}), items('path',path), items('out',out,{t:v=>'['+v+']'})
+call: subsets(nums)
+code:
+function subsets(nums: number[]): number[][] {
+  const out: number[][] = [];
+  const path: number[] = [];
+
+  function backtrack(start: number): void {
+    //! enter(T, '[' + path + ']');
+    out.push([...path]);   //@ Record the current path [${path}].
+    for (let i = start; i < nums.length; i++) {
+      path.push(nums[i]);   //@ Choose ${nums[i]}.
+      backtrack(i + 1);
+      path.pop();   //@ Undo ${nums[i]}. The path is [${path}] again.
+    }
+    //! leave(T);
+  }
+
+  backtrack(0);
+  return out;   //< ${out.length} subsets.
+}
+=== permutations | Backtracking | Permutations | 46 Permutations
+naive: This is the full search: there are n! orders and all must be produced.
+idea: At each position, try every number not used yet. A used array answers "is it taken?" in O(1), and undoing the choice restores the state for the next branch.
+use: All orderings | The order of elements matters
+time: O(n · n!) | n! results, each copied in n steps.
+space: O(n) | The path, the used flags and the recursion depth.
+ds: path Stack; used Array; calls = Recursion tree
+trap: Undo both changes, path and used. Forgetting one corrupts every later branch.
+also: 47 Permutations II; 31 Next Permutation; 60 Permutation Sequence; 526 Beautiful Arrangement
+in: nums=[1,2,3] => [[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]
+check: nums.length<=4 || 'Use at most 4 numbers: 4! is already 24 results'
+vars: -nums i path used out
+view: calls(T,{w:58}), items('path',path), row('used',used&&used.map((u,j)=>u?nums[j]+' ✓':nums[j]),{c:j=>used[j]?'dim':'',idx:false}), items('out',out,{t:v=>'['+v+']'})
+call: permute(nums)
+code:
+function permute(nums: number[]): number[][] {
+  const out: number[][] = [];
+  const path: number[] = [];
+  const used: boolean[] = new Array(nums.length).fill(false);
+
+  function backtrack(): void {
+    //! enter(T, path.length ? path.join(',') : 'start');
+    if (path.length === nums.length) {
+      out.push([...path]);   //@ All positions are filled: record [${path}]. //! leave(T);
+      return;
+    }
+    for (let i = 0; i < nums.length; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      path.push(nums[i]);   //@ Position ${path.length - 1}: choose ${nums[i]}.
+      backtrack();
+      path.pop();
+      used[i] = false;   //@ Undo ${nums[i]} so it can be used elsewhere.
+    }
+    //! leave(T);
+  }
+
+  backtrack();
+  return out;   //< ${out.length} permutations.
+}
+=== combination-sum | Backtracking | Combinations with pruning | 39 Combination Sum
+naive: Generate every multiset of candidates and check the sum: far more branches than needed.
+idea: Track what is still needed. With sorted candidates, the first one that is too large ends the loop, because everything after it is larger still.
+use: All combinations that hit a target | Branches can be cut early
+time: O(2ᵗ) | A loose exponential bound; t = target ÷ smallest candidate is the maximum depth. Pruning helps in practice, not in the worst case.
+space: O(t) | Recursion depth.
+ds: path Stack; calls = Recursion tree
+trap: Recurse with i to allow reuse, or i + 1 to forbid it. Starting again from 0 gives duplicates.
+also: 40 Combination Sum II; 216 Combination Sum III; 17 Letter Combinations of a Phone Number; 22 Generate Parentheses
+in: candidates=[2,3,5]; target=8 => [[2,2,2,2],[2,3,3],[3,5]]
+in: candidates=[2,3,6,7]; target=7 => [[2,2,3],[7]]
+check: candidates.length<=5&&candidates.every(c=>c>1)&&target<=12 || 'Up to 5 candidates above 1 and a target up to 12'
+vars: -candidates target start i remaining path out
+view: calls(T,{w:44,name:'calls',note:'amount still needed'}), items('path',path), items('out',out,{t:v=>'['+v+']'})
+call: combinationSum(candidates, target)
+code:
+function combinationSum(candidates: number[], target: number): number[][] {
+  candidates.sort((a, b) => a - b);
+  const out: number[][] = [];
+  const path: number[] = [];
+
+  function backtrack(start: number, remaining: number): void {
+    //! enter(T, remaining);
+    if (remaining === 0) {
+      out.push([...path]);   //@ Nothing left to add: [${path}] sums to ${target}. //! leave(T);
+      return;
+    }
+    for (let i = start; i < candidates.length; i++) {
+      if (candidates[i] > remaining) break;   //< ${candidates[i] > remaining ? `${candidates[i]} is more than the ${remaining} we need. All later ones are larger, so stop.` : `${candidates[i]} fits into ${remaining}.`}
+      path.push(candidates[i]);
+      backtrack(i, remaining - candidates[i]); // i, not i + 1: reuse allowed
+      path.pop();   //@ Undo ${candidates[i]}. Path: [${path}].
+    }
+    //! leave(T, undefined, 'dim');
+  }
+
+  backtrack(0, target);
+  return out;   //< ${out.length} combination(s).
+}
+=== n-queens | Backtracking | Constraint search | 51 N-Queens
+naive: Try every placement of n queens: n² choose n boards.
+idea: Place one queen per row. Three sets record which columns and diagonals are attacked, so checking a square is O(1). A row with no safe square proves that an earlier choice was wrong.
+use: Place items under rules: queens, sudoku, colouring | A partial solution can be rejected early
+time: O(n!) | An upper bound: n columns for row 0, at most n − 1 for row 1, and so on.
+space: O(n) | Three sets and the queens array.
+ds: cols Set; diag Set; anti Set; queens Array
+trap: Cells on one diagonal share r − c; cells on the other share r + c.
+also: 52 N-Queens II; 37 Sudoku Solver; 698 Partition to K Equal Sum Subsets
+in: n=4 => [[1,3,0,2],[2,0,3,1]]
+check: n>=1&&n<=5 || 'n from 1 to 5'
+vars: n r c queens cols diag anti out
+view: grid('board',Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>queens&&queens[i]===j?'♛':'')),{t:v=>v,rh:String,ch:String,c:(i,j)=>i===r&&j===c?(queens[i]===j?'on':'bad'):queens&&queens[i]===j?'ok':(i+j)%2?'win':''}), items('cols',cols), items('diag',diag,{note:'r − c'}), items('anti',anti,{note:'r + c'}), items('out',out,{t:v=>'['+v+']'})
+call: solveNQueens(n)
+code:
+// Returns the queen's column for each row, e.g. [1,3,0,2].
+function solveNQueens(n: number): number[][] {
+  const out: number[][] = [];
+  const queens: number[] = [];
+  const cols = new Set<number>();
+  const diag = new Set<number>(); // r - c
+  const anti = new Set<number>(); // r + c
+
+  function place(r: number): void {
+    if (r === n) {
+      out.push([...queens]);   //@ All ${n} queens are placed: record [${queens}].
+      return;
+    }
+    for (let c = 0; c < n; c++) {
+      if (cols.has(c) || diag.has(r - c) || anti.has(r + c)) {
+        continue;   //< Row ${r}, column ${c} is attacked ${cols.has(c) ? 'on its column' : 'on a diagonal'}.
+      }
+      queens.push(c);
+      cols.add(c);
+      diag.add(r - c);
+      anti.add(r + c);   //@ Row ${r}, column ${c} is safe. Place a queen.
+      place(r + 1);
+      queens.pop();
+      cols.delete(c);
+      diag.delete(r - c);
+      anti.delete(r + c);   //@ Take the queen back from row ${r}, column ${c} and try the next column.
+    }
+  }
+
+  place(0);
+  return out;   //< ${out.length} solution(s).
+}
+=== word-search | Backtracking | Path search in a grid | 79 Word Search
+naive: List every path of the word's length, then compare: no early exit.
+idea: Match one letter per step and stop at the first mismatch. Blank out the cell while it is on the path, and restore it on the way back so other paths can use it.
+use: A path in a grid where cells cannot be reused | You need to try, fail and restore
+time: O(m · n · 3ᴸ) | A start in each cell, then at most 3 directions per letter (never back). L = word length.
+space: O(L) | Recursion depth.
+ds: board Grid; call stack = Call stack
+trap: Restore the cell after every attempt. A cell left blocked hides valid paths from other starts.
+also: 212 Word Search II; 980 Unique Paths III; 489 Robot Room Cleaner
+in: board=["ABCE","SFCS","ADEE"]; word="ABCCED" => true
+in: board=["AB","CD"]; word="ABD" => true
+in: board=["AB","CD"]; word="AD" => false
+check: word.length>0&&word.length<=8&&board.every(l=>l.length===board[0].length) || 'All rows need the same length; the word may have up to 8 letters'
+vars: -word r c k
+view: grid('board',T.b.map(l=>[...l]),{c:(i,j)=>i===r&&j===c?(T.miss?'bad':'on'):T.path.includes(i+','+j)?'ok':''}), row('word',word,{c:i=>i<k?'ok':i===k?'on':''}), stack(T0(T))
+setup: T.b = board; T.path = []; T.c = {}; const cells = board.map(l => [...l]);
+call: exist(cells, word)
+code:
+function exist(board: string[][], word: string): boolean {
+  function search(r: number, c: number, k: number): boolean {
+    if (k === word.length) return true;
+    if (board[r]?.[c] !== word[k]) {
+      //! T.miss = 1; if (T.b[r]?.[c] === undefined) { T.miss = 0; return false; }
+      return false;   //< (${r}, ${c}) ${T.path.includes(r + ',' + c) ? 'is already on the path' : `is "${board[r][c]}", not "${word[k]}"`}. Back up. //! T.miss = 0;
+    }
+    //! T.path.push(r + ',' + c); enter(T.c, word[k] + ' (' + r + ',' + c + ')');
+    board[r][c] = '#'; // on the current path   //@ (${r}, ${c}) matches "${word[k]}". Block it and look for letter ${k + 1}.
+    const found = search(r + 1, c, k + 1) || search(r - 1, c, k + 1)
+      || search(r, c + 1, k + 1) || search(r, c - 1, k + 1);
+    board[r][c] = word[k];   //@ Restore (${r}, ${c}). ${found ? 'The rest of the word was found from here.' : 'No neighbour worked.'} //! T.path.pop(); leave(T.c);
+    return found;
+  }
+
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[0].length; c++) {
+      if (search(r, c, 0)) return true;
+    }
+  }
+  return false;   //< No start cell leads to the full word.
+}
+=== memoization | Dynamic programming | Top-down with a memo | 70 Climbing Stairs
+naive: Plain recursion: O(2ⁿ), because the same subproblems are solved again and again.
+idea: Write the recursion first: the last move was 1 or 2 steps, so ways(n) = ways(n−1) + ways(n−2). Then store each result. Every subproblem is solved once and later calls are lookups.
+use: A recursive solution with repeated subproblems | You want the recurrence right before thinking about table order
+time: O(n) | n different subproblems, O(1) work each.
+space: O(n) | The memo and the call stack.
+ds: memo Hash map; calls = Recursion tree
+trap: Check the memo before recursing. Checking after does all the work first.
+also: 509 Fibonacci Number; 746 Min Cost Climbing Stairs; 139 Word Break; 494 Target Sum
+in: n=6 => 13
+check: n>=1&&n<=9 || 'n from 1 to 9'
+vars: k n memo
+view: calls(T,{w:42,note:'teal = answered from the memo'}), kv('memo',memo,{hot:k})
+call: climbStairs(n)
+code:
+function climbStairs(n: number): number {
+  const memo = new Map<number, number>();
+
+  function ways(k: number): number {
+    //! enter(T, k);
+    if (k <= 1) {
+      return 1;   //< ways(${k}) = 1: there is one way to stand still or take one step. //! leave(T, '=1');
+    }
+    if (memo.has(k)) {
+      return memo.get(k)!;   //< ways(${k}) is in the memo: ${memo.get(k)}. A whole subtree is skipped. //! leave(T, '=' + memo.get(k), 'cmp');
+    }
+    const result = ways(k - 1) + ways(k - 2);   //< ways(${k}) is not known yet. Compute ways(${k - 1}) + ways(${k - 2}).
+    memo.set(k, result);   //@ ways(${k}) = ${result}. Store it. //! leave(T, '=' + result);
+    return result;
+  }
+
+  return ways(n);   //< Start at the top: how many ways to climb ${n} steps?
+}
+=== linear-dp | Dynamic programming | Linear DP | 198 House Robber
+naive: Rob-or-skip recursion for every house: O(2ⁿ).
+idea: At house i there are two choices. Skip it and keep the best for i − 1, or rob it and add the best for i − 2. Each answer needs only the two before it.
+use: Best result along a line with take-or-skip choices | A choice blocks its neighbours
+time: O(n) | One pass.
+space: O(n) | The table. Only the last two values are needed, so two variables make it O(1).
+ds: dp Array
+trap: Define dp precisely. Here dp[i] is the best over houses 0..i, whether or not house i is robbed.
+also: 213 House Robber II; 740 Delete and Earn; 91 Decode Ways; 256 Paint House
+in: nums=[2,7,9,3,1] => 12
+in: nums=[2,1,1,2] => 4
+check: nums.length>0 || 'nums needs at least one house'
+vars: -nums i skip rob dp
+view: row('nums',nums,{p:{i},c:j=>j===i?'on':''}), row('dp',dp,{c:j=>j===i?'on':j===i-1||j===i-2?'cmp':''})
+call: rob(nums)
+code:
+function rob(nums: number[]): number {
+  const dp: number[] = []; // dp[i] = best loot from houses 0..i
+  for (let i = 0; i < nums.length; i++) {
+    const skip = dp[i - 1] ?? 0;   //@ Skip house ${i}: keep ${skip}.
+    const rob = (dp[i - 2] ?? 0) + nums[i];   //@ Rob house ${i}: ${dp[i - 2] ?? 0} + ${nums[i]} = ${rob}.
+    dp[i] = Math.max(skip, rob);   //@ Take the larger: dp[${i}] = ${dp[i]}.
+  }
+  return dp[nums.length - 1];   //< The best total is ${dp[nums.length - 1]}.
+}
+=== unbounded-knapsack | Dynamic programming | Unbounded knapsack | 322 Coin Change
+naive: Try every coin at every step: exponential. Taking the largest coin first is wrong: for 6 with coins 1, 3, 4 it gives 4+1+1 instead of 3+3.
+idea: The last coin used was one of the coins. So the best for amount a is 1 + the best for a − coin, over all coins. Fill amounts from small to large and every needed value is ready.
+use: Reach a total with items you can reuse | Minimum count or number of ways
+time: O(amount · coins) | Each amount tries each coin.
+space: O(amount) | One table row.
+ds: dp Array
+trap: Use Infinity for "impossible". A 0 or −1 would win the minimum.
+also: 518 Coin Change II; 279 Perfect Squares; 377 Combination Sum IV; 983 Minimum Cost For Tickets
+in: coins=[1,3,4]; amount=6 => 2
+in: coins=[2]; amount=3 => -1
+check: amount>=0&&amount<=13&&coins.length<=4&&coins.every(c=>c>0) || 'Amount up to 13 and up to 4 positive coins'
+vars: -coins amount a coin dp
+view: items('coins',coins,{c:v=>v===coin?'on':''}), row('dp',dp,{c:j=>j===a?'on':j===a-coin?'cmp':'',note:'index = amount'})
+call: coinChange(coins, amount)
+code:
+function coinChange(coins: number[], amount: number): number {
+  const dp: number[] = new Array(amount + 1).fill(Infinity);
+  dp[0] = 0;   //@ Amount 0 needs 0 coins. The rest are unknown.
+  for (let a = 1; a <= amount; a++) {
+    for (const coin of coins) {
+      if (coin <= a && dp[a - coin] + 1 < dp[a]) {   //< Amount ${a}, last coin ${coin}: ${coin > a ? 'the coin is too big.' : `1 + dp[${a - coin}] = ${fmt(dp[a - coin] + 1)}. So far dp[${a}] = ${fmt(dp[a])}.`}
+        dp[a] = dp[a - coin] + 1;   //@ Fewer coins. dp[${a}] = ${dp[a]}.
+      }
+    }
+  }
+  return dp[amount] === Infinity ? -1 : dp[amount];   //< ${dp[amount] === Infinity ? 'This amount cannot be made.' : `The minimum is ${dp[amount]} coin(s).`}
+}
+=== zero-one-knapsack | Dynamic programming | 0/1 knapsack | 416 Partition Equal Subset Sum
+naive: Try every subset: O(2ⁿ).
+idea: Two equal halves exist exactly when some subset reaches half the total. Track which sums are reachable. Each number can be used once: a sum s becomes reachable if s − num already was.
+use: Pick each item at most once under a capacity | Can a subset reach exactly this total?
+time: O(n · target) | n numbers × target sums.
+space: O(target) | One row, updated in place.
+ds: dp Array
+trap: Loop s downward. Going upward reads values from this round, so the same number is used twice (that would be the unbounded version).
+also: 494 Target Sum; 1049 Last Stone Weight II; 474 Ones and Zeroes; 698 Partition to K Equal Sum Subsets
+in: nums=[1,5,3,3] => true
+in: nums=[1,2,3,5] => false
+check: nums.every(v=>v>0)&&nums.reduce((a,b)=>a+b,0)<=26 || 'Positive numbers with a total up to 26'
+vars: -nums total target num s dp
+view: row('nums',nums,{c:j=>j===T.i?'on':j<T.i?'dim':''}), row('dp',dp&&dp.map(b=>b?'✓':''),{c:j=>j===s?'on':j===s-num?'cmp':dp[j]?'ok':'',note:'index = sum, ✓ = reachable'})
+setup: T.i = -1;
+call: canPartition(nums)
+code:
+function canPartition(nums: number[]): boolean {
+  const total = nums.reduce((sum, x) => sum + x, 0);
+  if (total % 2 !== 0) {
+    return false;   //< The total ${total} is odd, so it cannot be split evenly.
+  }
+  const target = total / 2;
+  const dp: boolean[] = new Array(target + 1).fill(false);
+  dp[0] = true;   //@ Half of ${total} is ${target}. The empty subset reaches 0.
+  for (const num of nums) {   //! T.i++;   //@ Add ${num} to the available numbers.
+    for (let s = target; s >= num; s--) {
+      if (dp[s - num]) {
+        dp[s] = true;   //@ ${s - num} was reachable, so ${s - num} + ${num} = ${s} is too.
+      }
+    }
+  }
+  return dp[target];   //< ${target} is ${dp[target] ? '' : 'not '}reachable.
+}
+=== grid-dp | Dynamic programming | Grid DP | 64 Minimum Path Sum
+naive: Try every path of right and down moves: O(2^(m+n)).
+idea: You can enter a cell only from above or from the left. So its best cost is its own value plus the cheaper of those two, and filling row by row means both are ready.
+use: Paths in a grid with right and down moves only | Count paths or find the cheapest one
+time: O(m · n) | Each cell once.
+space: O(m · n) | The table. One row is enough: O(n).
+ds: dp Matrix
+trap: Handle the first row and column: use Infinity for a missing neighbour, and treat the start cell separately.
+also: 62 Unique Paths; 63 Unique Paths II; 120 Triangle; 221 Maximal Square; 174 Dungeon Game
+in: board=[[1,3,1],[1,5,1],[4,2,1]] => 7
+in: board=[[1,2,3],[4,5,6]] => 12
+vars: -board r c up left dp
+view: grid('board',board,{c:(i,j)=>i===r&&j===c?'on':''}), grid('dp',dp,{c:(i,j)=>i===r&&j===c?'on':(i===r-1&&j===c)||(i===r&&j===c-1)?'cmp':''})
+call: minPathSum(board)
+code:
+function minPathSum(board: number[][]): number {
+  const dp = board.map(line => new Array<number>(line.length).fill(0));
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[0].length; c++) {
+      if (r === 0 && c === 0) {
+        dp[0][0] = board[0][0];   //@ The start costs its own value, ${board[0][0]}.
+        continue;
+      }
+      const up = r > 0 ? dp[r - 1][c] : Infinity;
+      const left = c > 0 ? dp[r][c - 1] : Infinity;   //@ Reach (${r}, ${c}) from above for ${fmt(up)} or from the left for ${fmt(left)}.
+      dp[r][c] = board[r][c] + Math.min(up, left);   //@ ${board[r][c]} + ${Math.min(up, left)} = ${dp[r][c]}.
+    }
+  }
+  return dp[board.length - 1][board[0].length - 1];   //< The cheapest path costs ${dp[board.length - 1][board[0].length - 1]}.
+}
+=== longest-common-subsequence | Dynamic programming | Two-sequence DP | 1143 Longest Common Subsequence
+naive: Try every subsequence of one string: O(2ⁿ · m).
+idea: Compare the last characters of two prefixes. If they match, use both and add 1. If not, one of them is useless here, so drop one or the other and keep the better result.
+use: Compare or align two sequences | An answer for prefixes (i, j) builds from smaller prefixes
+time: O(m · n) | One cell per pair of prefixes.
+space: O(m · n) | The table. Two rows are enough if you only need the length.
+ds: dp Matrix
+trap: dp[i][j] covers the first i and first j characters, so the characters to compare are a[i − 1] and b[j − 1].
+also: 583 Delete Operation for Two Strings; 1035 Uncrossed Lines; 718 Maximum Length of Repeated Subarray; 97 Interleaving String
+in: a="abcde"; b="ace" => 3
+in: a="abc"; b="def" => 0
+check: a.length<=8&&b.length<=8 || 'Up to 8 characters each'
+vars: -a -b i j dp
+view: grid('dp',dp,{rh:x=>x?a[x-1]:'–',ch:x=>x?b[x-1]:'–',c:(r,c)=>r===i&&c===j?'on':a[i-1]===b[j-1]?(r===i-1&&c===j-1?'cmp':''):(r===i-1&&c===j)||(r===i&&c===j-1)?'cmp':'',note:'– = empty prefix'})
+call: longestCommonSubsequence(a, b)
+code:
+function longestCommonSubsequence(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, () =>
+    new Array<number>(b.length + 1).fill(0));   //@ Row 0 and column 0 are the empty prefix: nothing in common.
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;   //@ "${a[i - 1]}" matches. Take the diagonal and add 1: ${dp[i][j]}.
+      } else {
+        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);   //@ "${a[i - 1]}" ≠ "${b[j - 1]}". Better of above (${dp[i - 1][j]}) and left (${dp[i][j - 1]}): ${dp[i][j]}.
+      }
+    }
+  }
+  return dp[a.length][b.length];   //< The longest common subsequence has length ${dp[a.length][b.length]}.
+}
+=== edit-distance | Dynamic programming | Edit distance | 72 Edit Distance
+naive: Try insert, delete and replace at every position: O(3^(m+n)).
+idea: If the last characters match, they cost nothing. Otherwise pay 1 and take the cheapest of three smaller problems: delete from a, insert into a, or replace.
+use: Cheapest way to turn one sequence into another | Fuzzy matching, diffs, spelling
+time: O(m · n) | One cell per pair of prefixes.
+space: O(m · n) | The table, or two rows.
+ds: dp Matrix
+trap: The first row and column are not 0. Turning i characters into nothing takes i deletions.
+also: 161 One Edit Distance; 712 Minimum ASCII Delete Sum; 115 Distinct Subsequences; 10 Regular Expression Matching
+in: a="horse"; b="ros" => 3
+in: a="cat"; b="cut" => 1
+check: a.length<=8&&b.length<=8 || 'Up to 8 characters each'
+vars: -a -b i j del ins rep dp
+view: grid('dp',dp,{rh:x=>x?a[x-1]:'–',ch:x=>x?b[x-1]:'–',c:(r,c)=>r===i&&c===j?'on':a[i-1]===b[j-1]?(r===i-1&&c===j-1?'cmp':''):(r===i-1&&(c===j||c===j-1))||(r===i&&c===j-1)?'cmp':'',note:'– = empty prefix'})
+call: minDistance(a, b)
+code:
+function minDistance(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) =>
+    Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));   //@ First column: delete everything. First row: insert everything.
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1];   //@ "${a[i - 1]}" matches: no cost. Copy the diagonal, ${dp[i][j]}.
+      } else {
+        const del = dp[i - 1][j];
+        const ins = dp[i][j - 1];
+        const rep = dp[i - 1][j - 1];
+        dp[i][j] = 1 + Math.min(del, ins, rep);   //@ "${a[i - 1]}" ≠ "${b[j - 1]}". 1 + min(delete ${del}, insert ${ins}, replace ${rep}) = ${dp[i][j]}.
+      }
+    }
+  }
+  return dp[a.length][b.length];   //< It takes ${dp[a.length][b.length]} edit(s) to turn "${a}" into "${b}".
+}
+=== longest-increasing-subsequence | Dynamic programming | Subsequence DP | 300 Longest Increasing Subsequence
+naive: Try every subsequence: O(2ⁿ).
+idea: Let dp[i] be the longest increasing subsequence that ends at i. It extends the best earlier one whose last value is smaller. The answer is the largest dp value, wherever it ends.
+use: Best subsequence where each choice depends on the previous one | Chains, nesting or stacking
+time: O(n²) | Each i looks at all earlier j. The next entry does it in O(n log n).
+space: O(n) | The table.
+ds: dp Array
+trap: The answer is max(dp), not dp[n − 1]. The best subsequence need not end at the last element.
+also: 673 Number of Longest Increasing Subsequences; 354 Russian Doll Envelopes; 368 Largest Divisible Subset; 1048 Longest String Chain
+in: nums=[10,9,2,5,3,7,18] => 4
+in: nums=[7,7,7] => 1
+check: nums.length>0&&nums.length<=9 || '1 to 9 numbers'
+vars: -nums i j dp
+view: row('nums',nums,{p:{j,i},c:x=>x===i?'on':x===j?(nums[j]<nums[i]?'cmp':'dim'):''}), row('dp',dp,{c:x=>x===i?'on':x===j?'cmp':''})
+call: lengthOfLIS(nums)
+code:
+function lengthOfLIS(nums: number[]): number {
+  const dp: number[] = new Array(nums.length).fill(1);   //@ Each number alone is a subsequence of length 1.
+  for (let i = 1; i < nums.length; i++) {
+    for (let j = 0; j < i; j++) {
+      if (nums[j] < nums[i]) {
+        dp[i] = Math.max(dp[i], dp[j] + 1);   //@ ${nums[j]} < ${nums[i]}: extending it gives ${dp[j]} + 1 = ${dp[j] + 1}. dp[${i}] = ${dp[i]}.
+      } else {   //@ ${nums[j]} ≥ ${nums[i]}: cannot extend.
+      }
+    }
+  }
+  return Math.max(...dp);   //< The longest increasing subsequence has length ${Math.max(...dp)}.
+}
+=== patience-lis | Dynamic programming | LIS with binary search | 300 Longest Increasing Subsequence
+naive: The O(n²) DP in the previous entry.
+idea: Keep tails, where tails[k] is the smallest possible last value of an increasing subsequence of length k + 1. Smaller tails are easier to extend. tails is always sorted, so binary search finds which one to improve.
+use: The O(n²) version is too slow | Longest chain after sorting by one dimension
+time: O(n log n) | One binary search per number.
+space: O(n) | The tails.
+ds: tails Sorted array
+trap: tails is not the subsequence itself; only its length is right.
+also: 354 Russian Doll Envelopes; 1964 Longest Valid Obstacle Course; 334 Increasing Triplet Subsequence
+in: nums=[10,9,2,5,3,7,18,4] => 4
+in: nums=[1,2,3] => 3
+vars: -nums x lo mid hi tails
+view: row('nums',nums,{c:j=>j===T.i?'on':j<T.i?'dim':''}), row('tails',tails,{p:{lo,mid,hi},c:j=>j===T.w?'on':between(j,lo,hi-1)?'win':''})
+setup: T.i = -1;
+call: lengthOfLIS(nums)
+code:
+function lengthOfLIS(nums: number[]): number {
+  const tails: number[] = [];
+  for (const x of nums) {   //! T.i++; T.w = undefined;
+    let lo = 0;
+    let hi = tails.length;   //@ Find the first tail ≥ ${x}.
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;   //@ Is tails[${mid}] = ${tails[mid]} ≥ ${x}? ${tails[mid] >= x ? 'Yes, look left.' : 'No, look right.'}
+      if (tails[mid] >= x) hi = mid;
+      else lo = mid + 1;
+    }
+    //! T.w = lo; T.o = tails[lo];
+    tails[lo] = x;   //@ ${T.o === undefined ? `${x} is larger than every tail: a subsequence of length ${lo + 1} now exists.` : `Replace ${T.o} with ${x}: length ${lo + 1} can now end in a smaller value.`}
+  }
+  return tails.length;   //< The longest increasing subsequence has length ${tails.length}.
+}
+=== interval-dp | Dynamic programming | Interval DP | 516 Longest Palindromic Subsequence
+naive: Try every subsequence: O(2ⁿ).
+idea: Solve every substring, shortest first. If the outer characters match, they wrap the best answer for the inside. If not, one of the two ends is not needed.
+use: The answer for a range depends on smaller ranges inside it | Splitting, merging or matching from both ends
+time: O(n²) | One cell per range, O(1) each. Versions that try every split point take O(n³).
+space: O(n²) | The table.
+ds: dp Matrix
+trap: Fill by length, or with i going down. Row by row from the top reads cells that are not computed yet.
+also: 312 Burst Balloons; 647 Palindromic Substrings; 1039 Minimum Score Triangulation; 664 Strange Printer
+in: s="bbbab" => 4
+in: s="cbbd" => 2
+check: s.length>0&&s.length<=8 || '1 to 8 characters'
+vars: -s len i j dp
+view: row('s',s,{p:{i,j},c:x=>x===i||x===j?'on':between(x,i,j)?'win':''}), grid('dp',dp,{rh:x=>s[x],ch:x=>s[x],t:(v,r,c)=>r>c?'':v||'',c:(r,c)=>r>c?'dim':r===i&&c===j?'on':s[i]===s[j]?(r===i+1&&c===j-1&&r<=c?'cmp':''):(r===i+1&&c===j)||(r===i&&c===j-1)?'cmp':'',note:'row = start, column = end'})
+call: longestPalindromeSubseq(s)
+code:
+function longestPalindromeSubseq(s: string): number {
+  const n = s.length;
+  const dp = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  for (let i = 0; i < n; i++) dp[i][i] = 1;
+  for (let len = 2; len <= n; len++) {   //@ ${len === 2 ? 'Every single character is a palindrome of length 1. ' : ''}Now solve all substrings of length ${len}.
+    for (let i = 0; i + len <= n; i++) {
+      const j = i + len - 1;
+      if (s[i] === s[j]) {
+        dp[i][j] = 2 + (len === 2 ? 0 : dp[i + 1][j - 1]);   //@ "${s[i]}" = "${s[j]}": 2 + the inside (${len === 2 ? 0 : dp[i + 1][j - 1]}) = ${dp[i][j]}.
+      } else {
+        dp[i][j] = Math.max(dp[i + 1][j], dp[i][j - 1]);   //@ "${s[i]}" ≠ "${s[j]}": drop one end. max(${dp[i + 1][j]}, ${dp[i][j - 1]}) = ${dp[i][j]}.
+      }
+    }
+  }
+  return dp[0][n - 1];   //< The whole string: ${dp[0][n - 1]}.
+}
+=== state-machine-dp | Dynamic programming | State machine DP | 309 Best Time to Buy and Sell Stock with Cooldown
+naive: Buy, sell or wait on every day: O(2ⁿ).
+idea: On any day you are in exactly one of three states: holding a share, just sold, or resting. Write how each state can be reached from yesterday's states and update all three once per day.
+use: A few modes with rules for switching between them | Stock problems, cooldowns, alternating colours
+time: O(n) | Three updates per day.
+space: O(1) | Three numbers.
+trap: Compute all new values from yesterday's values before replacing any. Updating one at a time mixes days.
+also: 714 Best Time to Buy and Sell Stock with Transaction Fee; 123 Best Time to Buy and Sell Stock III; 256 Paint House; 376 Wiggle Subsequence
+in: prices=[1,2,3,0,2] => 3
+in: prices=[5,4,3] => 0
+vars: -prices price hold sold rest
+view: row('prices',prices,{bars:prices.every(v=>v>=0),c:i=>i===T.i?'on':i<T.i?'dim':''}), T.h.length?grid('states by day',['h','s','r'].map((_,k)=>T.h.map(x=>x[k])),{rh:x=>['hold','sold','rest'][x],ch:x=>'day '+x,c:(r,c)=>c===T.h.length-1?'on':c===T.h.length-2?'cmp':''}):''
+setup: T.h = []; T.i = -1;
+call: maxProfit(prices)
+code:
+function maxProfit(prices: number[]): number {
+  let hold = -Infinity; // own a share
+  let sold = 0; // sold today, must wait tomorrow
+  let rest = 0; // own nothing, free to buy   //@ Before day 0 we own nothing, so holding is impossible.
+  for (const price of prices) {   //! T.i++;
+    const newHold = Math.max(hold, rest - price);   //@ Price ${price}. Hold: keep ${fmt(hold)}, or buy from rest: ${rest} − ${price} = ${rest - price}. Best ${newHold}.
+    const newSold = hold + price;   //@ Sold: sell the held share, ${fmt(hold)} + ${price} = ${fmt(newSold)}.
+    const newRest = Math.max(rest, sold);   //@ Rest: stay at ${rest}, or finish the cooldown with ${fmt(sold)}. Best ${newRest}.
+    //! T.h.push([newHold, newSold, newRest]);
+    [hold, sold, rest] = [newHold, newSold, newRest];   //@ Move all three to the next day together.
+  }
+  return Math.max(sold, rest);   //< End without a share: max(${fmt(sold)}, ${rest}) = ${Math.max(sold, rest)}.
+}
