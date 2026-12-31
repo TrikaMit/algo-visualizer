@@ -15,6 +15,8 @@ Needs Node 22.19 or newer.
 
 The first deploy from your machine needs `npx wrangler login`.
 
+To deploy on every push, connect the repo in the Cloudflare dashboard and set the Build command to `npm run build`. Without it, `public/algos.js` is missing and the page stays on "Loading…".
+
 ## Layout
 
 - `src/*.txt`: one entry per pattern, holding its text, examples and TypeScript
