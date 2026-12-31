@@ -936,7 +936,7 @@ function bellmanFord(n: number, edges: number[][], source: number): number[] | n
 === prim | Graphs | Minimum spanning tree (Prim) | -
 kind: topic
 naive: Try every set of n − 1 edges: exponential.
-idea: Grow one tree from a start node. At each step, take the cheapest edge that leads from a visited node to an unvisited one. Any minimum spanning tree can use that edge (the cut property), so the greedy choice is always safe.
+idea: Grow one tree from a start node. At each step, take the cheapest edge that leads from a visited node to an unvisited one. At least one minimum spanning tree contains that edge (the cut property; with equal weights there may be others that do not), so the greedy choice is always safe.
 use: Connect everything at the lowest cost | Dense graphs, or when you have an adjacency list rather than an edge list
 time: O(E log E) | Each edge may enter the heap once from each end. With a heap that can lower priorities it is O((V + E) log V).
 space: O(V + E) | The adjacency list, the visited set and the heap.
