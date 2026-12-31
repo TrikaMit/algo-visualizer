@@ -166,7 +166,8 @@ function topologicalSort(n: number, edges: number[][]): number[] | null {
       }
     }
   }
-  return order.length === n ? order : null;   //< ${order.length === n ? 'Every node is placed.' : `Only ${order.length} of ${n} could be placed. The rest wait on each other: a cycle.`}
+  // cycle check: nodes on a cycle never reach indegree 0, so they are missing from order
+  return order.length === n ? order : null;   //< ${order.length === n ? `All ${n} nodes were placed, so there is no cycle and the order is complete.` : `Only ${order.length} of ${n} nodes were placed. The rest never reached indegree 0, so there is a cycle and no valid order.`}
 }
 === dfs-cycle | Graphs | Cycle detection (three colours) | -
 kind: topic

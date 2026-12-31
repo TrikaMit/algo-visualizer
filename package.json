@@ -8,7 +8,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "npm run build && npm run typecheck && node test/examples.cjs && node test/sheet.cjs && node test/fuzz.cjs",
+    "test": "npm run build && npm run typecheck && node test/examples.cjs && node test/sheet.cjs && node test/summaries.cjs && node test/fuzz.cjs",
     "dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy"
   },

@@ -24,6 +24,7 @@ To deploy on every push, connect the repo in the Cloudflare dashboard and set th
 - `scripts/build.mjs`: turns `src/` into `public/algos.js` (generated, not committed)
 - `public/viz.js`: drawing helpers and the step recorder
 - `public/sheet.js`: the complexity cheat sheet, shown at `#cheat-sheet`
+- `public/summaries.js`: the summary pages, such as `#summary-sorting`. Each card replays an entry's own steps on a chosen input
 - `public/index.html`: the page
 
 ## Topics and examples

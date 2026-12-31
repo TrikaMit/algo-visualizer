@@ -40,8 +40,8 @@ const SHEET = [
   ] },
   { title: 'Graph representations', cols: ['Add edge', 'Check edge', 'List neighbours', 'Space'], rows: [
     ['[Adjacency matrix](graph-representations)', '', 'O(1)', 'O(1)', 'O(V)', 'O(V²)'],
-    ['Adjacency list', 'deg = number of neighbours, up to V − 1.', 'O(1)*', 'O(deg)', 'O(deg)', 'O(V + E)'],
-    ['Edge list', '', 'O(1)*', 'O(E)', 'O(E)', 'O(E)'],
+    ['[Adjacency list](graph-representations)', 'deg = number of neighbours, up to V − 1.', 'O(1)*', 'O(deg)', 'O(deg)', 'O(V + E)'],
+    ['[Edge list](graph-representations)', '', 'O(1)*', 'O(E)', 'O(E)', 'O(E)'],
   ] },
   { title: 'Searching and selection', cols: ['Time', 'Space'], rows: [
     ['Linear search', '', 'O(n)', 'O(1)'],
@@ -98,12 +98,13 @@ const SHEET = [
   ] },
 ];
 
-function sheetHtml() {
-  const links = s => esc(s).replace(/\[([^\]]+)\]\(([\w-]+)\)/g, '<a href="#$2">$1</a>');
-  // Each part of a cost gets its own line, split at commas outside brackets. Keep each O(...) whole.
-  const cost = s => s.split(/, (?![^(]*\))/).map(x => `<div>${esc(x).replace(/O\((?:[^()]|\([^()]*\))*\)\*?/g, '<b>$&</b>')}</div>`).join('');
-  return SHEET.map(t => `<section${t.wide ? ' class="full"' : ''}><h2>${esc(t.title)}</h2>${t.note ? `<p>${esc(t.note)}</p>` : ''}
+const mdLinks = s => esc(s).replace(/\[([^\]]+)\]\(([\w-]+)\)/g, '<a href="#$2">$1</a>');
+// Each part of a cost gets its own line, split at commas outside brackets. Keep each O(...) whole.
+const costLines = s => s.split(/, (?![^(]*\))/).map(x => `<div>${esc(x).replace(/O\((?:[^()]|\([^()]*\))*\)\*?/g, '<b>$&</b>')}</div>`).join('');
+const sheetSection = t => `<section${t.wide ? ' class="full"' : ''}><h2>${esc(t.title)}</h2>${t.note ? `<p>${esc(t.note)}</p>` : ''}
 <div class="wide" tabindex="0" role="region" aria-label="${esc(t.title)}"><table><thead><tr><th scope="col">Name</th>${t.cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>
-${t.rows.map(([name, note, ...costs]) => `<tr><th scope="row">${links(name)}${note ? `<small>${links(note)}</small>` : ''}</th>${costs.map(c => `<td>${cost(c)}</td>`).join('')}</tr>`).join('\n')}
-</tbody></table></div></section>`).join('\n');
-}
+${t.rows.map(([name, note, ...costs]) => `<tr><th scope="row">${mdLinks(name)}${note ? `<small>${mdLinks(note)}</small>` : ''}</th>${costs.map(c => `<td>${costLines(c)}</td>`).join('')}</tr>`).join('\n')}
+</tbody></table></div></section>`;
+const sheetHtml = () => SHEET.map(sheetSection).join('\n');
+/* The same tables, with only the rows that link to one of these entries */
+const sheetRowsFor = ids => SHEET.map(t => ({ ...t, wide: false, rows: t.rows.filter(r => [...r[0].matchAll(/\]\(([\w-]+)\)/g)].some(m => ids.includes(m[1]))) })).filter(t => t.rows.length).map(sheetSection).join('\n');

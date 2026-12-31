@@ -115,24 +115,24 @@ main{padding:20px clamp(16px,2.4vw,36px) 48px}
   <button id="menu" class="btn" aria-expanded="false">All topics and examples</button>
   <button class="theme"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="sun" d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 1.5v1.8M10 16.7v1.8M1.5 10h1.8M16.7 10h1.8M4 4l1.3 1.3M14.7 14.7L16 16M4 16l1.3-1.3M14.7 5.3L16 4"/><path class="moon" d="M17 11.8A7.2 7.2 0 0 1 8.2 3 7.2 7.2 0 1 0 17 11.8z"/></svg></button>
 <style>
-main:not(.sheet)>#sheet,main.sheet>:not(#sheet,#menu,.theme){display:none}
-#sheet h1{font-size:clamp(28px,3vw,38px)}
+main:not(.sheet)>#sheet,main.sheet>:not(#sheet,#menu,.theme),main:not(.summary)>#summary,main.summary>:not(#summary,#menu,.theme){display:none}
+:is(#sheet,#summary) h1{font-size:clamp(28px,3vw,38px)}
 #sheet>p{color:var(--soft);max-width:76ch;margin-top:8px}
 #tables{columns:3 340px;column-gap:28px;margin-top:4px}
 #tables section{break-inside:avoid;padding-top:22px}
 #tables .full{column-span:all}
-#tables h2{font-size:20px}
-#tables section>p{font-size:14px;color:var(--soft)}
-#tables table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}
-#tables :is(th,td){text-align:left;vertical-align:top;font-weight:400;padding:6px 12px 6px 0;border-top:1px solid var(--line)}
-#tables :is(th,td):last-child{padding-right:0}
-#tables thead th{border:0;color:var(--soft);font-size:13px;vertical-align:bottom}
-#tables tbody th{font-weight:500}
+.tables h2{font-size:20px}
+.tables section>p{font-size:14px;color:var(--soft)}
+.tables table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}
+.tables :is(th,td){text-align:left;vertical-align:top;font-weight:400;padding:6px 12px 6px 0;border-top:1px solid var(--line)}
+.tables :is(th,td):last-child{padding-right:0}
+.tables thead th{border:0;color:var(--soft);font-size:13px;vertical-align:bottom}
+.tables tbody th{font-weight:500}
 #tables .full tbody th{width:32%}
-#tables small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
-#tables td div{white-space:nowrap}
-#tables a{color:var(--cmp-ink)}
-#tables b{font:600 13px/1.35 var(--mono);white-space:nowrap}
+.tables small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+.tables td div{white-space:nowrap}
+.tables a{color:var(--cmp-ink)}
+.tables b{font:600 13px/1.35 var(--mono);white-space:nowrap}
 @media(max-width:720px){#tables .full table{min-width:520px}#tables .full:first-child table{min-width:880px}}
 /* Prints on one landscape sheet, black on white in either theme */
 @page sheet{size:landscape;margin:7mm}
@@ -166,7 +166,72 @@ main.sheet{padding:0}
     <h1>Complexity cheat sheet</h1>
     <p>Every cost is the worst case unless it says average. A star (*) means amortized: the worst case averaged over a run of operations, because a single one can cost more. Where interviews usually expect the average, as with hash maps and quicksort, both are shown.</p>
     <p>Space for a data structure is its total size. Space for an algorithm is the extra memory it needs, including the call stack but not the input or the output. Graph algorithms assume an adjacency list, so their entries can show more if they build that list first. An adaptive sort runs faster when the input is already nearly sorted.</p>
-    <div id="tables"></div>
+    <div id="tables" class="tables"></div>
+  </article>
+<style>
+#list a.sum{font-weight:600;color:var(--cmp-ink)}
+#list a.sum[aria-current]{color:var(--night)}
+#summary>p{max-width:76ch;margin-top:8px}
+#summary>h2{font-size:22px;padding-top:32px}
+#summary>p a,#pick a,#cards h3 a{color:var(--cmp-ink)}
+#pick{margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:0 36px}
+#pick div{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding:9px 0;font-size:15px;line-height:1.4}
+#pick dt{color:var(--soft)}
+#pick dd{margin:0;font-weight:500}
+#all{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--bg);padding:12px 0}
+#all .btn.go{background:var(--on);color:var(--night);border:0;font-weight:600;min-width:112px}
+/* Panels after the first share a line */
+.card .pair{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:0 18px}
+.card .pair .panel{flex:0 1 calc(50% - 9px)}
+.card .pair .panel:first-child{flex-basis:100%}
+#cards.fit{align-items:start}
+#all label[hidden]{display:none}
+#all label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+#all select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--code);color:var(--ink);padding:0 10px;font-size:16px}
+#colours{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft);padding-bottom:12px}
+#colours i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:20px}
+.card{display:flex;flex-direction:column;background:var(--pane);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}
+.card header{padding:16px 18px 12px}
+.card h3{margin:0;font:800 19px/1.2 "Red Hat Display",sans-serif}
+.card header p{font-size:15px;line-height:1.45;margin-top:6px}
+.card header .price{font-size:14px;color:var(--soft)}
+.card .scene{flex:1;padding:12px 18px 0;border-top:1px solid var(--line);overflow:auto hidden;scrollbar-width:thin}
+.card .say{font-size:15px;line-height:1.4;padding:8px 18px 12px}
+.card footer{color-scheme:dark;color:#fff;display:flex;align-items:center;gap:6px;background:var(--deck);padding:8px 10px}
+.card footer button{height:44px;width:44px;flex:none;border:0;border-radius:10px;background:var(--key);display:grid;place-items:center}
+.card footer button:hover{background:var(--key-hot)}
+.card footer .go{background:var(--on);color:var(--night)}
+.card footer .go:hover{background:var(--on)}
+.card footer :focus-visible{outline-color:var(--on)}
+.card footer svg{width:18px;height:18px}
+.card footer svg path{stroke:none;fill:currentColor}
+.card footer input{flex:1;accent-color:var(--on);height:44px;margin:0 4px}
+.card footer span{font:500 13px var(--mono);white-space:nowrap;min-width:7ch;text-align:right}
+#costs{columns:2 420px;column-gap:36px}
+#costs section{break-inside:avoid;padding-top:14px}
+#costs h2{font-size:17px}
+#summary #summore{margin-top:16px}
+@media(max-width:480px){#costs table{min-width:430px}#pick div{gap:10px}#all label span{display:none}}
+</style>
+  <article id="summary">
+    <span class="tag topic">Summary</span>
+    <h1 id="sumname"></h1>
+    <p id="sumintro"></p>
+    <h2>Which one to use</h2>
+    <dl id="pick"></dl>
+    <h2>See them in action</h2>
+    <div id="all">
+      <button class="btn go" id="allgo">Play all</button><button class="btn" id="allreset">Reset</button>
+      <label id="sumpick"><span>Input</span><select id="suminput" aria-label="Input"></select></label>
+      <label><span>Speed</span><select id="sumrate" aria-label="Speed"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+    </div>
+    <div id="colours"></div>
+    <div id="cards"></div>
+    <p id="summore"></p>
+    <h2>Complexity</h2>
+    <p>Worst case unless it says average. A star (*) means amortized. See the <a href="#cheat-sheet">full cheat sheet</a>.</p>
+    <div id="costs" class="tables"></div>
   </article>
   <header id="top">
     <div><span id="tag" class="tag"></span><h1 id="name">Loading…</h1><p id="prob"></p></div>
@@ -328,6 +393,7 @@ svg .ptr{fill:var(--on-ink);font-size:14px}
 <script src="viz.js"></script>
 <script src="algos.js"></script>
 <script src="sheet.js"></script>
+<script src="summaries.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -339,6 +405,8 @@ const num = a => a.lc.split(' ')[0], label = a => a.kind === 'topic' ? a.name : 
 const byNum = new Map(ALGOS.filter(a => a.kind === 'example').map(a => [num(a), a]));
 const byId = id => ALGOS.find(a => a.id === id), link = (a, t) => `<a href="#${a.id}">${esc(t || label(a))}</a>`;
 let kind = '';
+const summaryOf = g => SUMMARIES.find(s => s.group === g);
+let special = '';   // id of the cheat sheet or summary that shows instead of an entry
 let algo, input, steps = [], result, at = 0, timer = 0;
 
 /* TypeScript colouring. Variables that hold a data structure get that structure's colour. */
@@ -360,36 +428,134 @@ function menu() {
   for (const a of ALGOS) {
     if (q && ![a.name, a.lc, a.group, ...a.also, ...a.ds.flat()].join(' ').toLowerCase().includes(q)) continue;
     n['']++; n[a.kind]++;
+    if (kind !== 'example' && summaryOf(a.group) && !groups.has(a.group)) groups.set(a.group, []);
     if (!kind || a.kind === kind) groups.set(a.group, [...(groups.get(a.group) || []), a]);
   }
   for (const b of $('kinds').children) { b.innerHTML = `${{ '': 'All', topic: 'Topics', example: 'LeetCode' }[b.dataset.k]}<small>${n[b.dataset.k]}</small>`; b.setAttribute('aria-pressed', b.dataset.k === kind); }
   const item = a => `<a href="#${a.id}" class="${a.kind}" ${a === algo ? 'aria-current="page"' : ''}>${a.kind === 'example' ? `<i>${num(a)}</i><span>${esc(label(a))}</span><small>${esc(a.name)}</small>` : esc(a.name)}</a>`;
   $('list').innerHTML = [...groups].map(([g, as]) => {
     const part = (k, t) => { const x = as.filter(a => a.kind === k); return x.length ? (kind ? '' : `<h3>${t}</h3>`) + x.map(item).join('') : ''; };
-    return `<h2>${esc(g)}<span>${as.length}</span></h2>${part('topic', 'Topics')}${part('example', 'LeetCode examples')}`;
+    const s = kind !== 'example' && summaryOf(g);
+    return `<h2>${esc(g)}<span>${as.length || ''}</span></h2>${s ? `<a href="#${s.id}" class="sum" ${s.id === special ? 'aria-current="page"' : ''}>${esc(g)} summary</a>` : ''}${part('topic', 'Topics')}${part('example', 'LeetCode examples')}`;
   }).join('') || '<h2>Nothing matches</h2>';
 }
+const groupLink = g => summaryOf(g) ? `<a href="#${summaryOf(g).id}">${esc(g)}</a>` : esc(g);
 function drawer(open) { $('side').classList.toggle('open', open); $('menu').setAttribute('aria-expanded', open); if (open) $('q').focus(); }
 
-/* The cheat sheet replaces the entry. No entry is current while it shows. */
+/* The cheat sheet and the summaries replace the entry. No entry is current while they show. */
 const SHEET_ID = 'cheat-sheet', page = document.querySelector('main');
-function openSheet() {
-  algo = undefined;
-  if (!$('tables').innerHTML) $('tables').innerHTML = sheetHtml();
-  page.classList.add('sheet'); $('sheetlink').setAttribute('aria-current', 'page');
-  menu(); drawer(false);
+const isSpecial = id => id === SHEET_ID || SUMMARIES.some(s => s.id === id);
+function mode(id) {
+  special = id; closeCards();
+  page.classList.toggle('sheet', id === SHEET_ID);
+  page.classList.toggle('summary', !!id && id !== SHEET_ID);
+  if (id === SHEET_ID) $('sheetlink').setAttribute('aria-current', 'page'); else $('sheetlink').removeAttribute('aria-current');
 }
+function openSpecial(id) {
+  algo = undefined; $('viz').innerHTML = '';
+  mode(id);
+  if (id !== SHEET_ID) openSummary(SUMMARIES.find(s => s.id === id));
+  else if (!$('tables').innerHTML) $('tables').innerHTML = sheetHtml();
+  menu(); drawer(false); reveal();
+}
+/* Scroll the list so the current entry can be seen */
+function reveal() {
+  const cur = $('list').querySelector('[aria-current]');
+  if (cur) { const s = $('side'), y = cur.getBoundingClientRect().top - s.getBoundingClientRect().top; if (y < 90 || y > s.clientHeight - 60) s.scrollTop += y - s.clientHeight / 2; }
+}
+
+/* Summary pages: several small players on one page */
+let cards = [];
+const closeCards = () => { for (const c of cards) clearTimeout(c.timer); cards = []; $('cards').innerHTML = ''; };
+function openSummary(s) {
+  const ids = ALGOS.filter(a => a.group === s.group).map(a => a.id);
+  $('sumname').textContent = s.group; $('sumintro').textContent = s.intro;
+  $('pick').innerHTML = s.pick.map(([need, use]) => `<div><dt>${esc(need)}</dt><dd>${mdLinks(use)}</dd></div>`).join('');
+  $('sumpick').hidden = !s.inputs;
+  $('suminput').innerHTML = (s.inputs || []).map(([t], i) => `<option value="${i}">${esc(t)}</option>`).join('');
+  $('colours').innerHTML = $('key').innerHTML;
+  $('summore').innerHTML = mdLinks(s.more || ''); $('summore').hidden = !s.more;
+  $('costs').innerHTML = sheetRowsFor(ids);
+  $('sumrate').value = $('rate').value;
+  $('cards').innerHTML = s.cards.map(c => {
+    const a = byId(c.id), n = esc(a.name);
+    return `<section class="card" aria-label="${n}"><header><h3><a href="#${a.id}">${n}</a></h3><p>${esc(c.text)}</p><p class="price">${esc(c.cost)}</p></header>
+<div class="scene${c.pair ? ' pair' : ''}" tabindex="0" role="region" aria-label="${n} drawing"></div><p class="say"></p>
+<footer><button class="go"></button><button class="fwd" aria-label="Next step of ${n}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v14l10-7z"/></svg></button><input type="range" min="0" value="0" aria-label="Step of ${n}"><span></span></footer></section>`;
+  }).join('');
+  cards = s.cards.map((spec, i) => {
+    const el = $('cards').children[i], q = x => el.querySelector(x);
+    const c = { spec, a: byId(spec.id), el, scene: q('.scene'), say: q('.say'), go: q('.go'), seek: q('input'), count: q('span'), at: 0, timer: 0 };
+    c.go.onclick = () => c.timer ? pauseCard(c) : playCard(c);
+    q('.fwd').onclick = () => { pauseCard(c); showCard(c, c.at + 1); };
+    c.seek.oninput = () => { pauseCard(c); showCard(c, +c.seek.value, true); };
+    return c;
+  });
+  fillCards(s);
+}
+function fillCards(s) {
+  for (const c of cards) {
+    pauseCard(c);
+    if (c.steps && typeof c.spec.input !== 'function') { showCard(c, 0, true); continue; }
+    c.steps = trace(c.a, cardInput(s, c.spec, +$('suminput').value || 0)).steps;
+    c.seek.max = c.steps.length - 1;
+    showCard(c, 0, true);
+  }
+  fitCards();
+}
+/* Reserve room for the tallest step, so cards do not jump while they play */
+function fitCards() {
+  // Measure every card at its own height, not stretched to match its neighbour
+  $('cards').classList.add('fit');
+  for (const c of cards) c.scene.style.minHeight = c.say.style.minHeight = '';
+  for (const c of cards) {
+    let h = 0, t = 0;
+    for (const s of c.steps) { c.scene.innerHTML = s.html; c.say.textContent = s.note; h = Math.max(h, c.scene.scrollHeight); t = Math.max(t, c.say.offsetHeight); }
+    c.scene.style.minHeight = h + 'px'; c.say.style.minHeight = t + 'px';
+    showCard(c, c.at, true);
+  }
+  $('cards').classList.remove('fit');
+}
+function showCard(c, i, jump) {
+  const last = c.steps.length - 1, to = Math.max(0, Math.min(last, i));
+  draw(c.scene, c.steps[to].html, !jump && Math.abs(to - c.at) === 1);
+  c.at = to; c.say.textContent = c.steps[to].note; c.seek.value = to; c.count.textContent = `${to + 1} / ${last + 1}`;
+}
+function faceCard(c) {
+  c.go.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${ICON[c.timer ? 'pause' : 'play']}"/></svg>`;
+  c.go.setAttribute('aria-label', `${c.timer ? 'Pause' : 'Play'} ${c.a.name}`);
+  $('allgo').textContent = cards.some(x => x.timer) ? 'Pause all' : 'Play all';
+}
+function pauseCard(c) { clearTimeout(c.timer); c.timer = 0; faceCard(c); }
+function playCard(c) {
+  const next = () => { if (c.at >= c.steps.length - 1) return pauseCard(c); showCard(c, c.at + 1); c.timer = setTimeout(next, 1300 / +$('sumrate').value); };
+  clearTimeout(c.timer);
+  if (c.at >= c.steps.length - 1) showCard(c, 0, true);
+  c.timer = setTimeout(next, 350 / +$('sumrate').value); faceCard(c);
+}
+$('allgo').onclick = () => {
+  if (cards.some(c => c.timer)) return cards.forEach(pauseCard);
+  const left = cards.filter(c => c.at < c.steps.length - 1);
+  (left.length ? left : cards).forEach(playCard);
+};
+$('allreset').onclick = () => { for (const c of cards) { pauseCard(c); showCard(c, 0, true); } };
+$('suminput').onchange = () => fillCards(SUMMARIES.find(s => s.id === special));
+$('sumrate').onchange = e => { $('rate').value = e.target.value; save('rate', e.target.value); };
+let wide = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; if (cards.length) fitCards(); } });
+document.fonts?.ready.then(() => { if (cards.length) fitCards(); });
+
 function open(id, keep) {
   stop();
-  if (id === SHEET_ID) return openSheet();
-  page.classList.remove('sheet'); $('sheetlink').removeAttribute('aria-current');
+  if (isSpecial(id)) return openSpecial(id);
+  mode('');
   algo = ALGOS.find(a => a.id === id) || ALGOS.find(a => a.id === load('last')) || ALGOS.find(a => a.id === 'two-pointers');
   save('last', algo.id);
   const topic = algo.kind === 'topic', t = label(algo);
   const slug = SLUG[num(algo)] || t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   $('tag').textContent = topic ? 'Topic' : 'LeetCode ' + num(algo); $('tag').className = 'tag ' + algo.kind;
   $('name').textContent = t;
-  $('prob').innerHTML = topic ? (algo.group === t ? '' : esc(algo.group)) : `${esc(algo.group)}. Technique: ${esc(algo.name)}. <a href="https://leetcode.com/problems/${slug}/">Open on LeetCode</a>`;
+  $('prob').innerHTML = topic ? (algo.group === t ? '' : groupLink(algo.group)) : `${groupLink(algo.group)}. Technique: ${esc(algo.name)}. <a href="https://leetcode.com/problems/${slug}/">Open on LeetCode</a>`;
   $('time').textContent = algo.time[0]; $('space').textContent = algo.space[0];
   $('dsl').innerHTML = algo.ds.length ? 'Data structures ' + algo.ds.map(([v, d], i) => `<span style="--c:var(--d${i % 4})">${esc(d)}${v.toLowerCase() === d.toLowerCase() || v === 'calls' || v === 'recency' ? '' : ` <code>${esc(v)}</code>`}</span>`).join('') : 'No extra data structure: only a few variables.';
   $('idea').textContent = algo.idea; $('naive').textContent = algo.naive; $('trap').textContent = algo.trap;
@@ -409,8 +575,7 @@ function open(id, keep) {
   $('code').scrollTop = 0;
   menu(); drawer(false);
   form(keep || algo.examples[0]); run(keep || algo.examples[0]);
-  const cur = $('list').querySelector('[aria-current]');
-  if (cur) { const s = $('side'), y = cur.getBoundingClientRect().top - s.getBoundingClientRect().top; if (y < 90 || y > s.clientHeight - 60) s.scrollTop += y - s.clientHeight / 2; }
+  reveal();
 }
 function form(vals) {
   const pick = algo.examples.findIndex(e => JSON.stringify(e) === JSON.stringify(vals));
@@ -452,19 +617,24 @@ function run(vals, start = 0) {
   return true;
 }
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-function show(i, jump) {
-  const before = steps[at] || {}, one = !jump && Math.abs(i - at) === 1;
-  at = Math.max(0, Math.min(steps.length - 1, i));
-  const s = steps[at], last = at === steps.length - 1, viz = $('viz'), was = new Map(), old = one ? Object.fromEntries(before.vars) : {};
-  if (one && !calm.matches) for (const e of viz.querySelectorAll('[data-k]')) was.set(e.dataset.k, e.getBoundingClientRect());
-  $('note').textContent = s.note;
-  $('vars').innerHTML = s.vars.map(([k, v]) => `<span class="${one && old[k] !== v ? 'new' : ''}">${esc(k)} <b>${esc(v)}</b></span>`).join('') + (last ? `<span class="new">result <b>${esc(fmt(result))}</b></span>` : '');
-  viz.innerHTML = s.html;
+/* Put a step's drawing on the page. With move, items that kept their key slide to their new place */
+function draw(viz, html, move) {
+  const was = new Map();
+  if (move && !calm.matches) for (const e of viz.querySelectorAll('[data-k]')) was.set(e.dataset.k, e.getBoundingClientRect());
+  viz.innerHTML = html;
   if (was.size) for (const e of viz.querySelectorAll('[data-k]')) {
     const a = was.get(e.dataset.k); if (!a) continue;
     const b = e.getBoundingClientRect(), x = a.left - b.left, y = a.top - b.top;
     if ((x || y) && Math.abs(y) < 200) e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
   }
+}
+function show(i, jump) {
+  const before = steps[at] || {}, one = !jump && Math.abs(i - at) === 1;
+  at = Math.max(0, Math.min(steps.length - 1, i));
+  const s = steps[at], last = at === steps.length - 1, old = one ? Object.fromEntries(before.vars) : {};
+  $('note').textContent = s.note;
+  $('vars').innerHTML = s.vars.map(([k, v]) => `<span class="${one && old[k] !== v ? 'new' : ''}">${esc(k)} <b>${esc(v)}</b></span>`).join('') + (last ? `<span class="new">result <b>${esc(fmt(result))}</b></span>` : '');
+  draw($('viz'), s.html, one);
   const L = $('lines').children, C = $('code');
   for (const b of L) b.classList.remove('now', 'was');
   if (at > 0) L[steps[at - 1].line - 1].classList.add('was');
@@ -529,9 +699,9 @@ addEventListener('hashchange', () => { open(location.hash.slice(1)); scrollTo(0,
 if (['topic', 'example'].includes(load('kind'))) kind = load('kind');
 if (load('rate')) $('rate').value = load('rate');
 if (!$('rate').value) $('rate').value = '1';
-const start = d => { if (d && d.id === SHEET_ID) open(SHEET_ID); else if (d && d.id && ALGOS.some(a => a.id === d.id)) { open(d.id, d.input); if (d.at) show(d.at, true); } else open(location.hash.slice(1)); };
+const start = d => { if (d && isSpecial(d.id)) open(d.id); else if (d && d.id && ALGOS.some(a => a.id === d.id)) { open(d.id, d.input); if (d.at) show(d.at, true); } else open(location.hash.slice(1)); };
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => algo ? { id: algo.id, input, at } : { id: SHEET_ID });
+if (hot && hot.snapshot) hot.snapshot(() => algo ? { id: algo.id, input, at } : { id: special });
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 }
 </script>
