@@ -3,21 +3,51 @@
 <head>
 <meta charset="utf-8">
 <title>LeetCode pattern visualizer</title>
-<meta name="claude:search" content="An interactive algorithm visualizer for LeetCode-style interview patterns. Pick a pattern, step or play through it, and watch the drawing change beside TypeScript code whose running line is highlighted. Shows data structures, time and space complexity, and editable inputs, on a dark navy page. Similar to a data structures and algorithms animation or DSA study tool.">
+<meta name="claude:search" content="An interactive algorithm visualizer for LeetCode-style interview patterns. Pick a pattern, step or play through it, and watch the drawing change beside TypeScript code whose running line is highlighted. Shows data structures, time and space complexity, and editable inputs, with light and dark themes. Similar to a data structures and algorithms animation or DSA study tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Mono:wght@400;500;600&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<meta name="theme-color" content="#0c1f1a">
+<script>
+/* Runs before first paint. Follows the system setting until a theme is picked with the button. */
+{
+const light = matchMedia('(prefers-color-scheme:light)');
+const apply = () => {
+  let t; try { t = localStorage.getItem('lcv-theme'); } catch { /* storage may be blocked */ }
+  if (t !== 'light' && t !== 'dark') t = light.matches ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#ebf2ee' : '#0c1f1a';
+};
+apply(); light.addEventListener('change', apply);
+}
+</script>
 <style>
-:root{--bg:#0b1433;--pane:#121e4a;--code:#070d24;--cell:#24337a;--line:#33458f;--ink:#f2f5ff;--soft:#b4bfe6;--on:#f7e463;--cmp:#4fc1c6;--win:#3b4fd8;--ok:#1f7f86;--bad:#e8452c;--night:#0b1433;
---d0:#8fb8ff;--d1:#ff9e7a;--d2:#d3a8ff;--d3:#a4e08a;--mono:"Red Hat Mono",ui-monospace,Menlo,Consolas,monospace}
+/* Dark is the base: a green chalkboard. --x is a fill, --x-ink is the same colour as text or a line.
+   The state colours (on, cmp, win, ok, bad) stay apart in lightness as well as hue, for colour-blind readers. */
+:root{color-scheme:dark;--bg:#0c1f1a;--pane:#13302a;--code:#081612;--cell:#25433b;--line:#3a5f54;--ink:#eef7f3;--soft:#afc8be;--on:#ffb23e;--cmp:#7cc0f2;--win:#6b4fd0;--ok:#1d7f70;--bad:#ff7f9f;--night:#0c1f1a;
+--d0:#8cc8ff;--d1:#ff9ecb;--d2:#cbb5ff;--d3:#c3dc6a;--dt:var(--night);--mono:"Red Hat Mono",ui-monospace,Menlo,Consolas,monospace;
+--on-ink:var(--on);--cmp-ink:var(--cmp);--bad-ink:var(--bad);--mark:transparent;--edge:transparent;--err:#ffb0c1;
+--dim:#122b25;--dim-ink:#8faba0;--dim-line:#35574d;--dim-key:#5b8476;--wall:#040b09;--black:#030706;--shade:#0004;--bar:#34594f;--span:#4f8575;--water:#3f93dd;
+--node:#2b5449;--node-ink:#fff;--node-line:#7fb0a0;--link:#6d9c8d;--tip:#bcd8cd;--nul:#8faba0;
+--src:#dcebe5;--num:#7f9c91;--num-hit:#bcd8cd;--hover:#15332c;--was:#1c4037;--src-wt:400;
+--k:#7fdcb4;--s:#f4b48c;--c-ink:#8fada2;--n-ink:#ffc46b;--ty:#7fd3e0;--fn:#f0d6ff;
+--deck:#1b5e50;--key:#123f36;--key-hot:#0c2f28}
+/* Light: green-black ink on white paper */
+:root[data-theme=light]{color-scheme:light;--bg:#ebf2ee;--pane:#fff;--code:#fff;--cell:#d9e8e1;--line:#b3cabf;--ink:#10291f;--soft:#456056;--on:#ffb14a;--win:#6242c7;--ok:#1a6b58;--bad:#f0718f;
+--d0:#0b62a8;--d1:#b02a6b;--d2:#6a40bd;--d3:#4f6610;--dt:#fff;
+--on-ink:#8f4700;--cmp-ink:#0b5f94;--bad-ink:#b81f47;--mark:#8f4700;--edge:#b3cabf;--err:#b01c40;
+--dim:#f5f9f7;--dim-ink:#587068;--dim-line:#b3cabf;--dim-key:#7f9f92;--wall:#34524a;--black:#17231f;--shade:#0f3d2e1a;--bar:#8db5a5;--span:#8db5a5;
+--node:#e2efe9;--node-ink:#10291f;--node-line:#4d8370;--link:#5f8f7e;--tip:#2f6352;--nul:#64897c;
+--src:#143026;--num:#5f796f;--num-hit:#1f5442;--hover:#e6f1ec;--was:#ffefd9;--src-wt:500;
+--k:#0b6b50;--s:#9a4309;--c-ink:#55706a;--n-ink:#7d4a00;--ty:#0b5f7a;--fn:#7a2f78}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
 p{margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+:focus-visible{outline:3px solid var(--on-ink);outline-offset:2px}
 .btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--pane)}
 .btn:hover{background:var(--cell)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -26,36 +56,43 @@ button{cursor:pointer}
 <body>
 <style>
 #app{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100dvh}
-#side{position:sticky;top:0;height:100dvh;overflow-y:auto;background:var(--code);padding:18px 12px 32px;scrollbar-width:thin}
-#side>b{font:800 19px/1.2 "Red Hat Display",sans-serif;display:block;padding:0 8px 12px}
+#side{position:sticky;top:0;height:100dvh;overflow-y:auto;background:var(--code);box-shadow:1px 0 var(--edge);padding:18px 12px 32px;scrollbar-width:thin}
+#brand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 10px 8px}
+#brand b{font:800 19px/1.2 "Red Hat Display",sans-serif}
+.theme{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;display:grid;place-items:center}
+.theme:hover{background:var(--cell)}
+.theme svg{width:20px;height:20px}
+.theme path{stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme=light] .theme .sun,:root:not([data-theme=light]) .theme .moon{display:none}
 #q{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 #list h2{font-size:14px;color:var(--soft);padding:18px 8px 6px;display:flex;justify-content:space-between}
 #list a{display:block;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.3}
-#list a:hover{background:var(--pane)}
+#list a:hover{background:var(--hover)}
 #list a[aria-current]{background:var(--on);color:var(--night);font-weight:600}
-#menu,#shut{display:none}
+#menu,#shut,main>.theme{display:none}
 main{padding:20px clamp(16px,2.4vw,36px) 48px}
 #top{display:flex;flex-wrap:wrap;gap:10px 32px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
 #top h1{font-size:clamp(28px,3vw,38px)}
 #prob{color:var(--soft);margin-top:4px}
-#prob a{color:var(--cmp)}
+#prob a{color:var(--cmp-ink)}
 .cost{display:flex;gap:28px}
 .cost div{font-size:14px;color:var(--soft)}
 .cost b{display:block;font:800 24px/1.15 "Red Hat Display",sans-serif;color:var(--ink);white-space:nowrap}
 #dsl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;font-size:14px;color:var(--soft)}
-#dsl span{border-radius:8px;padding:3px 10px;background:var(--c);color:var(--night);font-weight:600}
+#dsl span{border-radius:8px;padding:3px 10px;background:var(--c);color:var(--dt);font-weight:600}
 #dsl code{font-family:var(--mono);font-weight:600}
-@media(max-width:1120px){#app{display:block}#side{position:fixed;inset:0 auto 0 0;width:min(320px,88vw);z-index:9;transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s}#side.open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #0009}#menu,#shut{display:inline-block}#menu{margin-bottom:12px}#shut{width:100%;margin-bottom:10px}}
+@media(max-width:1120px){#app{display:block}#side{position:fixed;inset:0 auto 0 0;width:min(320px,88vw);z-index:9;transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s}#side.open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #0009}#menu,#shut{display:inline-block}#menu{margin-bottom:12px}main>.theme{display:grid;float:right}#brand .theme{display:none}#shut{width:100%;margin-bottom:10px}}
 </style>
 <div id="app">
 <nav id="side" aria-label="Patterns">
-  <b>LeetCode patterns</b>
+  <div id="brand"><b>LeetCode patterns</b><button class="theme"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="sun" d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 1.5v1.8M10 16.7v1.8M1.5 10h1.8M16.7 10h1.8M4 4l1.3 1.3M14.7 14.7L16 16M4 16l1.3-1.3M14.7 5.3L16 4"/><path class="moon" d="M17 11.8A7.2 7.2 0 0 1 8.2 3 7.2 7.2 0 1 0 17 11.8z"/></svg></button></div>
   <button id="shut" class="btn">Close list</button>
   <input id="q" type="search" placeholder="Name, number, structure" aria-label="Search patterns" autocomplete="off">
   <div id="list"></div>
 </nav>
 <main>
   <button id="menu" class="btn" aria-expanded="false">All patterns</button>
+  <button class="theme"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="sun" d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 1.5v1.8M10 16.7v1.8M1.5 10h1.8M16.7 10h1.8M4 4l1.3 1.3M14.7 14.7L16 16M4 16l1.3-1.3M14.7 5.3L16 4"/><path class="moon" d="M17 11.8A7.2 7.2 0 0 1 8.2 3 7.2 7.2 0 1 0 17 11.8z"/></svg></button>
   <header id="top">
     <div><h1 id="name">Loading…</h1><p id="prob"></p></div>
     <div class="cost"><div>Time<b id="time"></b></div><div>Space<b id="space"></b></div></div>
@@ -63,14 +100,14 @@ main{padding:20px clamp(16px,2.4vw,36px) 48px}
   <div id="dsl"></div>
 
 <style>
-#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:minmax(0,1fr);height:clamp(400px,calc(100dvh - 330px),720px);border-radius:14px 14px 0 0;overflow:hidden}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:minmax(0,1fr);height:clamp(400px,calc(100dvh - 330px),720px);border-radius:14px 14px 0 0;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}
 #see,#src,#viz,#code{min-height:0}
 #see{background:var(--pane);display:flex;flex-direction:column}
 #note{padding:14px 18px;min-height:78px;font-size:17px;line-height:1.45;border-bottom:1px solid var(--line)}
 #vars{display:flex;flex-wrap:wrap;gap:6px 8px;padding:10px 18px 0;min-height:42px}
 #vars span{font:500 14px/1 var(--mono);background:var(--bg);border-radius:6px;padding:7px 9px;color:var(--soft)}
 #vars b{color:var(--ink);font-weight:600}
-#vars .new{background:var(--on);color:#4a4310}#vars .new b{color:var(--night)}
+#vars .new{background:var(--on);color:#4a2600}#vars .new b{color:var(--night)}
 #viz{flex:1;overflow:auto;padding:10px 18px 14px;scrollbar-width:thin}
 #key{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 18px 10px;font-size:13px;color:var(--soft)}
 #key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
@@ -79,7 +116,7 @@ main{padding:20px clamp(16px,2.4vw,36px) 48px}
 .panel h3 b{font-family:var(--mono);font-weight:600}
 .panel h3 span,.panel h3 small{font-size:14px;color:var(--soft)}
 .ds0{--c:var(--d0)}.ds1{--c:var(--d1)}.ds2{--c:var(--d2)}.ds3{--c:var(--d3)}
-.ds h3 b{background:var(--c);color:var(--night);border-radius:5px;padding:0 7px}
+.ds h3 b{background:var(--c);color:var(--dt);border-radius:5px;padding:0 7px}
 .ds h3 span{color:var(--c)}
 .empty{color:var(--soft);font-size:14px}
 .cell{display:grid;place-items:center;min-height:38px;border-radius:7px;background:var(--cell);font:500 15px/1.1 var(--mono);text-align:center;overflow-wrap:anywhere;padding:2px}
@@ -89,63 +126,68 @@ main{padding:20px clamp(16px,2.4vw,36px) 48px}
 .idx{font-size:13px;color:var(--soft);text-align:center;line-height:1.5}
 .ptrs{min-height:24px;align-items:start}
 .ptrs div{display:flex;flex-direction:column;align-items:center;gap:2px;grid-row:1}
-.ptrs span{font:600 13px/1.3 var(--mono);color:var(--on);white-space:nowrap}
+.ptrs span{font:600 13px/1.3 var(--mono);color:var(--on-ink);white-space:nowrap}
 .ptrs div span:first-child::before{content:"▲";display:block;font-size:9px;line-height:1;text-align:center}
 .bar{text-align:center}
-.bar i,.bar u{display:block;border-radius:5px 5px 0 0;background:var(--cell)}
-.bar u{background:#4fa3e8;border-radius:0}
+.bar i,.bar u{display:block;border-radius:5px 5px 0 0;background:var(--bar)}
+.bar u{background:var(--water);border-radius:0}
 .bar em{font:500 13px/1.6 var(--mono)}
-.on{--f:var(--on);--t:var(--night)}.cmp{--f:var(--cmp);--t:var(--night)}.win{--f:var(--win);--t:#fff}.ok{--f:var(--ok);--t:#fff}.bad{--f:var(--bad);--t:#fff}.dim{--f:#19244f;--t:#93a0d0}.wall{--f:#050918}.g0{--f:#b8478f;--t:#fff}.g1{--f:#1f7f86;--t:#fff}.g2{--f:#a85a1c;--t:#fff}.red{--f:#d9342b;--t:#fff}.black{--f:#03050d;--t:#fff}
+.on{--f:var(--on);--t:var(--night)}.cmp{--f:var(--cmp);--t:var(--night)}.win{--f:var(--win);--t:#fff}.ok{--f:var(--ok);--t:#fff}.bad{--f:var(--bad);--t:var(--night)}.dim{--f:var(--dim);--t:var(--dim-ink)}.wall{--f:var(--wall);--t:#fff}.g0{--f:#b23a7a;--t:#fff}.g1{--f:#1d7f70;--t:#fff}.g2{--f:#8a5a14;--t:#fff}.red{--f:#d9342b;--t:#fff}.black{--f:var(--black);--t:#fff}
 .cell:is(.on,.cmp,.win,.ok,.bad,.dim,.wall,.g0,.g1,.g2),.chip:is(.on,.cmp,.win,.ok,.dim),.kv:is(.on,.cmp){background:var(--f);color:var(--t)}
 .bar:is(.on,.cmp,.win,.ok,.bad,.dim) i{background:var(--f)}
+.cell.on,.chip.on,.kv.on,.bar.on i,.spans .on{box-shadow:inset 0 0 0 1.5px var(--mark)}
+.cell.dim,.chip.dim,.bar.dim i,.spans .dim{box-shadow:inset 0 0 0 1px var(--dim-line)}
 .chips,.kvs{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .chips small{font-size:13px;color:var(--soft)}
 .chip{font:500 14px/1.2 var(--mono);background:var(--cell);border-radius:7px;padding:8px 10px;overflow-wrap:anywhere}
 .kv{display:flex;background:var(--cell);border-radius:7px;font:500 14px/1.2 var(--mono);overflow:hidden}
-.kv b,.kv span{padding:8px 10px;overflow-wrap:anywhere}.kv b{background:#0004;font-weight:600}
+.kv b,.kv span{padding:8px 10px;overflow-wrap:anywhere}.kv b{background:var(--shade);font-weight:600}
 .grid{display:grid;justify-content:start;grid-template-columns:var(--h) repeat(var(--w),minmax(20px,46px));gap:4px}
 .spans div{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-.spans i{flex:none;height:20px;border-radius:5px;background:var(--f,#4a5fc4)}
+.spans i{flex:none;height:20px;border-radius:5px;background:var(--f,var(--span))}
 .spans em{font:500 13px/1 var(--mono);white-space:nowrap}
 .grid .h{display:grid;place-items:center;font:500 13px/1.2 var(--mono);color:var(--soft);padding:2px 4px}
 .wide{overflow-x:auto}
 svg{display:block;width:100%;height:auto;overflow:visible}
-svg line,svg path{stroke:#7285cc;stroke-width:2;fill:none}
-svg marker path{fill:#c3cdf5;stroke:none}
-svg line.on{stroke:var(--on);stroke-width:4}svg line.ok{stroke:var(--cmp);stroke-width:4}svg line.bad{stroke:var(--bad);stroke-width:4}svg line.gone{stroke-dasharray:3 5;opacity:.5}svg line.ghost{opacity:.4}
-svg .back{stroke:var(--on)}svg .nul{stroke:#93a0d0}
+svg line,svg path{stroke:var(--link);stroke-width:2;fill:none}
+svg marker path{fill:var(--tip);stroke:none}
+svg line.on{stroke:var(--on-ink);stroke-width:4}svg line.ok{stroke:var(--cmp-ink);stroke-width:4}svg line.bad{stroke:var(--bad-ink);stroke-width:4}svg line.gone{stroke-dasharray:3 5;opacity:.5}svg line.ghost{opacity:.4}
+svg .back{stroke:var(--on-ink)}svg .nul{stroke:var(--nul)}
 svg text{fill:var(--ink);font:600 14px var(--mono);text-anchor:middle}
 svg .sub{paint-order:stroke;stroke:var(--pane);stroke-width:4px;font-size:13px;fill:var(--soft);font-weight:500}
-svg .ptr{fill:var(--on);font-size:14px}
-.nd circle,.nd rect{fill:var(--f,#2c3d8c);stroke:#8a9be0;stroke-width:1.5}
-.nd.ring circle{stroke:var(--on);stroke-width:5}.nd.ring2 circle{stroke:var(--cmp);stroke-width:5}
-.nd text:not(.sub){fill:var(--t,#fff)}
+svg .ptr{fill:var(--on-ink);font-size:14px}
+.nd circle,.nd rect{fill:var(--f,var(--node));stroke:var(--node-line);stroke-width:1.5}
+.nd.ring circle{stroke:var(--on);stroke-width:5}.nd.ring2 circle{stroke:var(--cmp-ink);stroke-width:5}
+.nd text:not(.sub){fill:var(--t,var(--node-ink))}
 .wt rect{fill:var(--bg)}.wt text{font-size:13px}
-#src{background:var(--code);display:flex;flex-direction:column}
+#src{background:var(--code);box-shadow:0 0 0 1px var(--edge);display:flex;flex-direction:column}
 #src header{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 18px;font-size:14px;color:var(--soft)}
 #src header button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:none}
-#code{flex:1;overflow:auto;font:400 14px/1.62 var(--mono);padding-bottom:16px;scrollbar-width:thin;position:relative}
+#code{flex:1;overflow:auto;font:var(--src-wt) 14px/1.62 var(--mono);padding-bottom:16px;scrollbar-width:thin;position:relative}
 #lines{width:max-content;min-width:100%}
-.ln{display:flex;white-space:pre;padding-right:18px;border:0;background:none;width:100%;text-align:left;font:inherit;color:#dfe6ff;cursor:default}
-.ln>i{flex:none;width:44px;padding-right:14px;text-align:right;font-style:normal;color:#7f8dc4;user-select:none}
-.ln.hit{cursor:pointer}.ln.hit:hover{background:#16214d}.ln.hit>i{color:#c3cdf5}
-.ln.was{background:#1b2656}
+.ln{display:flex;white-space:pre;padding-right:18px;border:0;background:none;width:100%;text-align:left;font:inherit;color:var(--src);cursor:default}
+.ln>i{flex:none;width:44px;padding-right:14px;text-align:right;font-style:normal;color:var(--num);user-select:none}
+.ln.hit{cursor:pointer}.ln.hit:hover{background:var(--hover)}.ln.hit>i{color:var(--num-hit)}
+.ln.was{background:var(--was)}
 .ln.now,.ln.now:hover{background:var(--on)}
 .ln.now,.ln.now *{color:var(--night)!important}
-.k{color:#8fa8ff}.s{color:#f3b27a}.c{color:#94a2d6;font-style:italic}.n{color:#f7e463}.ty{color:#6fd3d8}.fn{color:#ffd9ec}
+.k{color:var(--k)}.s{color:var(--s)}.c{color:var(--c-ink);font-style:italic}.n{color:var(--n-ink)}.ty{color:var(--ty)}.fn{color:var(--fn)}
 .v0{color:var(--d0)}.v1{color:var(--d1)}.v2{color:var(--d2)}.v3{color:var(--d3)}
 [class^=v]:is(.v0,.v1,.v2,.v3){font-weight:600;text-decoration:underline 2px;text-underline-offset:4px}
-#helper{font:400 14px/1.6 var(--mono);color:var(--soft);padding:10px 18px}
+#helper{font:var(--src-wt) 14px/1.6 var(--mono);color:var(--soft);padding:10px 18px}
 #helper summary{font-family:"Red Hat Text",sans-serif;cursor:pointer;min-height:32px;color:var(--ink)}
 #helper pre{margin:6px 0;white-space:pre}
-#play{display:flex;align-items:center;gap:8px;background:var(--win);padding:10px 14px;border-radius:0 0 14px 14px}
-#play button{height:44px;min-width:44px;border:0;border-radius:10px;background:#2836a8;display:grid;place-items:center}
-#play button:hover{background:#1e2a8c}
+/* The control bar is the same deep green in both themes */
+#play{color-scheme:dark;color:#fff;display:flex;align-items:center;gap:8px;background:var(--deck);padding:10px 14px;border-radius:0 0 14px 14px}
+#play button{height:44px;min-width:44px;border:0;border-radius:10px;background:var(--key);display:grid;place-items:center}
+#play :focus-visible{outline-color:var(--on)}
+#play button:hover{background:var(--key-hot)}
 #play #go{background:var(--on);color:var(--night);width:64px}
 #play svg{width:20px;height:20px;fill:currentColor}
 #seek{flex:1;accent-color:var(--on);height:44px;margin:0 6px}
 #count{font:500 14px var(--mono);white-space:nowrap}
-#rate{height:44px;border-radius:10px;border:0;background:#2836a8;padding:0 8px}
+#rate{height:44px;border-radius:10px;border:0;background:var(--key);padding:0 8px}
+#rate option{background:var(--key);color:#fff}
 @media(max-width:860px){#stage{display:block;height:auto;border-radius:14px 14px 0 0}#viz{max-height:44dvh;min-height:190px}#code{max-height:36dvh}#play{position:sticky;bottom:0;z-index:3;gap:6px;padding:8px;border-radius:0 0 14px 14px}#ends{display:none!important}}
 @media(max-width:480px){#play #first{display:none!important}#count{font-size:13px}#seek{margin:0}#note{font-size:16px;min-height:98px}#code{font-size:13px}.ln>i{width:34px;padding-right:10px}}
 </style>
@@ -154,7 +196,7 @@ svg .ptr{fill:var(--on);font-size:14px}
       <p id="note" aria-live="polite"></p>
       <div id="vars"></div>
       <div id="viz"></div>
-      <div id="key"><span><i style="--c:var(--on)"></i>current</span><span><i style="--c:var(--cmp)"></i>used or compared</span><span><i style="--c:var(--win)"></i>in play</span><span><i style="--c:var(--ok)"></i>done</span><span><i style="--c:#19244f;outline:1px solid #5468b8"></i>ruled out or passed</span><span><i style="--c:var(--bad)"></i>fails or removed</span></div>
+      <div id="key"><span><i style="--c:var(--on)"></i>current</span><span><i style="--c:var(--cmp)"></i>used or compared</span><span><i style="--c:var(--win)"></i>in play</span><span><i style="--c:var(--ok)"></i>done</span><span><i style="--c:var(--dim);outline:1px solid var(--dim-key)"></i>ruled out or passed</span><span><i style="--c:var(--bad)"></i>fails or removed</span></div>
     </div>
     <div id="src">
       <header><span>TypeScript. Click a line to jump to the next time it runs.</span><button id="copy">Copy</button></header>
@@ -178,12 +220,12 @@ svg .ptr{fill:var(--on);font-size:14px}
 #try label.wide{flex-basis:300px}
 #try input,#try select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--code);padding:0 12px;font:500 16px var(--mono);width:100%}
 #try .btn{background:var(--on);color:var(--night);border:0;font-weight:600}
-#err{color:#ffb3a5;min-height:24px;font-size:15px}
+#err{color:var(--err);min-height:24px;font-size:15px}
 #why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 44px;padding-top:16px;border-top:1px solid var(--line);margin-top:8px}
 #why h2{font-size:20px;margin-bottom:6px}
 #why p,#why ul{max-width:66ch}
 #why ul{margin:0;padding-left:20px}
-#why b{font-weight:600;color:var(--on);font-family:var(--mono)}
+#why b{font-weight:600;color:var(--on-ink);font-family:var(--mono)}
 #step{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:32px}
 #step a{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
 #tip{color:var(--soft);font-size:14px;padding-top:18px}
@@ -335,6 +377,16 @@ $('first').onclick = () => { stop(); show(0, true); };
 $('ends').onclick = () => { stop(); show(steps.length - 1, true); };
 $('seek').oninput = e => { stop(); show(+e.target.value, true); };
 $('rate').onchange = e => save('rate', e.target.value);
+const root = document.documentElement;
+const themes = document.querySelectorAll('.theme');
+const themeName = () => { const t = `Use ${root.dataset.theme === 'light' ? 'dark' : 'light'} theme`; for (const b of themes) { b.setAttribute('aria-label', t); b.title = t; } };
+new MutationObserver(themeName).observe(root, { attributeFilter: ['data-theme'] });
+themeName();
+for (const b of themes) b.onclick = () => {
+  const t = root.dataset.theme === 'light' ? 'dark' : 'light';
+  save('theme', t); root.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg');
+};
 $('q').oninput = menu;
 $('menu').onclick = () => drawer(true);
 $('shut').onclick = () => { drawer(false); $('menu').focus(); };

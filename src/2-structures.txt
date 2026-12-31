@@ -644,7 +644,7 @@ in: values=[10,30,20] => [20,10,30]
 in: values=[10,20,30,40,50,60,70,80] => [40,20,60,10,30,50,70,null,null,null,null,null,null,null,80]
 check: new Set(values).size===values.length&&values.length<=12 || 'Use up to 12 different values'
 vars: -values val cur node parent grand uncle a b
-view: btree('root',T.me&&T.me.root,{c:t=>(t.red?'red':'black')+(t===cur||t===node?' ring':t===a||t===b?' ring2':''),s:t=>t===node?'node':t===parent?'parent':t===grand?'grand':t===uncle?'uncle':t===a?'a':t===b?'b':'',note:'fill = node colour, yellow ring = current'})
+view: btree('root',T.me&&T.me.root,{c:t=>(t.red?'red':'black')+(t===cur||t===node?' ring':t===a||t===b?' ring2':''),s:t=>t===node?'node':t===parent?'parent':t===grand?'grand':t===uncle?'uncle':t===a?'a':t===b?'b':'',note:'fill = node colour, orange ring = current'})
 call: flat(((t) => { for (const v of values) t.insert(v); return t.root; })(new RedBlackTree()))
 code:
 class RBNode {
