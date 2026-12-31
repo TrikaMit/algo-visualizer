@@ -1,6 +1,5 @@
 /* Summary pages: one per group where comparing the entries helps. Each card replays the entry's own recorded steps.
    "inputs" are choices shared by every card whose "input" is a function. Other cards use a fixed input, or the entry's first example.
-   "pair" draws the panels after the first two to a line, for entries with many panels.
    In "pick" and "more", [text](id) links to an entry. The complexity tables come from sheet.js. */
 const SUMMARIES = [
   { id: 'summary-sorting', group: 'Sorting',
@@ -15,7 +14,7 @@ const SUMMARIES = [
       ['Only the k-th value, not the full order', '[Quickselect](quickselect)'],
     ],
     cards: [
-      { id: 'merge-sort', pair: true, cost: 'O(n log n) time, O(n) space. Stable.', text: 'Split in half, sort each half, then merge the two by comparing their fronts.', input: nums => ({ nums }) },
+      { id: 'merge-sort', cost: 'O(n log n) time, O(n) space. Stable.', text: 'Split in half, sort each half, then merge the two by comparing their fronts.', input: nums => ({ nums }) },
       { id: 'quick-sort', cost: 'O(n log n) average, O(n²) worst. Not stable.', text: 'Move values smaller than the pivot to its left. The pivot is then in its final place. Repeat on both sides.', input: nums => ({ nums }) },
       { id: 'heap-sort', cost: 'O(n log n) time, O(1) space. Not stable.', text: 'Build a max-heap, then keep moving the largest value to the end.', input: nums => ({ nums }) },
       { id: 'lsd-radix-sort', cost: 'O(k(n + b)) time, O(n + b) space. Stable.', text: 'Never compares values. Drops them into buckets by last digit, then by the next.', input: nums => ({ nums }) },
@@ -74,8 +73,8 @@ const SUMMARIES = [
       { id: 'avl-insert', cost: 'O(log n).', text: 'Rotates whenever the two sides of a node differ in height by more than 1.', input: values => ({ values }) },
       { id: 'red-black-insert', cost: 'O(log n).', text: 'Balances more loosely with colours, so an insert needs at most 2 rotations.', input: values => ({ values }) },
       { id: 'two-four-insert', cost: 'O(log n).', text: 'Nodes hold up to 3 values. A node that is too full splits and pushes a value up.', input: values => ({ values }) },
-      { id: 'tree-traversals', pair: true, cost: 'O(n) time, O(h) space.', text: 'Preorder, inorder and postorder differ only in when the node itself is written down.' },
-      { id: 'tree-bfs', pair: true, cost: 'O(n) time, O(w) space, w = widest level.', text: 'A queue visits the tree one level at a time.' },
+      { id: 'tree-traversals', cost: 'O(n) time, O(h) space.', text: 'Preorder, inorder and postorder differ only in when the node itself is written down.' },
+      { id: 'tree-bfs', cost: 'O(n) time, O(w) space, w = widest level.', text: 'A queue visits the tree one level at a time.' },
       { id: 'trie', cost: 'O(L) for a word of length L.', text: 'One letter per edge, so words with the same start share a path.' },
     ],
     more: 'Removing values: [binary search tree](bst-remove), [AVL tree](avl-delete), [(2,4) tree](two-four-remove).' },
@@ -95,7 +94,7 @@ const SUMMARIES = [
     cards: [
       { id: 'graph-bfs', cost: 'O(V + E) time, O(V) space.', text: 'A queue spreads out from the start, nearest nodes first.' },
       { id: 'graph-dfs', cost: 'O(V + E) time, O(V) space.', text: 'Follow one path as far as it goes, then back up. Same graph as BFS.' },
-      { id: 'dijkstra', pair: true, cost: 'O((V + E) log V) time.', text: 'Always settle the closest unsettled node. A heap finds it.' },
+      { id: 'dijkstra', cost: 'O((V + E) log V) time.', text: 'Always settle the closest unsettled node. A heap finds it.' },
       { id: 'bellman-ford-full', cost: 'O(V · E) time, O(V) space.', text: 'Relax every edge again and again. One extra pass reveals a negative cycle.' },
       { id: 'a-star', cost: 'O((V + E) log V) worst.', text: 'Dijkstra plus an estimate of the distance left, so it heads for the goal.' },
       { id: 'topological-sort', cost: 'O(V + E) time, O(V) space.', text: 'Keep taking a node that nothing points to any more.' },

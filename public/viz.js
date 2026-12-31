@@ -16,9 +16,40 @@ function fmt(v) {
 }
 let DS = {};                       // variable name -> {type, n} for the open algorithm
 const setDS = d => { DS = d; };
-function panel(name, body, note) {
+/* What each panel showed on the last step. Comparing with it tells the reader what just changed */
+let SEEN = {}, NEXT = {};
+const short = v => { v = String(v); return v.length > 18 ? v.slice(0, 17) + '…' : v; };
+const say = (word, all, xs = all.some(x => x !== '') ? all.filter(x => x !== '') : all) => !xs.length ? '' : xs.every(x => x === '') ? `${word} ${xs.length} empty slot${xs.length > 1 ? 's' : ''}` : xs.length > 3 ? `${word} ${xs.length} items` : `${word} ${xs.map(short).join(', ')}`;
+/* Values in b that are not in a, with their positions. Repeated values are counted. */
+function extra(a, b) {
+  const n = new Map(), at = []; for (const x of a) n.set(x, (n.get(x) || 0) + 1);
+  b.forEach((x, i) => { if (n.get(x)) n.set(x, n.get(x) - 1); else at.push(i); });
+  return at;
+}
+/* a and b are lists of the texts on screen. Returns {text, at}: a short description, and which positions of b are new.
+   label names a position. Without one, only the values matter, as in a stack or a set. */
+function diff(a, b, label) {
+  if (!a) return { text: '', at: [] };
+  if (a.length === b.length && !label && a.length > 1 && !extra(a, b).length) return { text: a.some((x, i) => x !== b[i]) ? 'reordered' : '', at: [] };
+  if (a.length === b.length && (label || a.length === 1)) {
+    const at = b.map((_, i) => i).filter(i => a[i] !== b[i]), [i, j] = at;
+    if (!at.length) return { text: '', at };
+    if (at.length === 2 && a[i] === b[j] && a[j] === b[i] && a[i] !== '' && b[i] !== '') return { text: `swapped ${short(a[i])} and ${short(a[j])}`, at };
+    if (at.length <= 2) return { text: at.map(k => a[k] === '' ? `added ${short(b[k])}` : b[k] === '' ? `removed ${short(a[k])}` : `${label ? label(k) + ' ' : ''}${short(a[k])} → ${short(b[k])}`).join(', '), at };
+    return { text: extra(a, b).length ? `${at.length} values changed` : 'reordered', at: extra(a, b).length ? at : [] };
+  }
+  const at = a.every((x, i) => x === b[i]) ? b.map((_, i) => i).slice(a.length) : extra(a, b);
+  return { text: [say('added', at.map(i => b[i])), say('removed', extra(b, a).map(i => a[i]))].filter(Boolean).join(', '), at };
+}
+/* Remember what a panel shows and compare it with the step before */
+function track(name, now, label = i => `[${i}]`) {
+  const d = diff(SEEN[name], now, label);
+  NEXT[name] = now;
+  return { text: d.text, has: new Set(d.at) };
+}
+function panel(name, body, note, change) {
   const d = DS[name];
-  return `<section class="panel${d ? ' ds ds' + d.n : ''}"><h3><b>${esc(name)}</b>${d ? `<span>${esc(d.type)}</span>` : ''}${note && note.trim() ? `<small>${esc(note)}</small>` : ''}</h3>${body}</section>`;
+  return `<section class="panel${d ? ' ds ds' + d.n : ''}"><h3><b>${esc(name)}</b>${d ? `<span>${esc(d.type)}</span>` : ''}${note && note.trim() ? `<small>${esc(note)}</small>` : ''}${change ? `<em class="change">${esc(change)}</em>` : ''}</h3>${body}</section>`;
 }
 const EMPTY = '<p class="empty">empty</p>';
 
@@ -26,12 +57,12 @@ const EMPTY = '<p class="empty">empty</p>';
 function row(name, a, o = {}) {
   if (!a) return '';
   a = [...a];
-  const n = a.length;
-  if (!n) return panel(name, EMPTY, o.note);
+  const n = a.length, ch = o.still ? { has: new Set() } : track(name, a.map(v => v === '' ? '' : fmt(v)));
+  if (!n) return panel(name, EMPTY, o.note, ch.text);
   const seen = {}, max = o.bars ? Math.max(1, ...a.map(v => +v || 0)) : 1;
   const cells = a.map((v, i) => {
     const t = v === '' ? '' : fmt(v), k = o.flip ? (seen[t] = (seen[t] || 0) + 1, `data-k="${esc(name + ':' + t + ':' + seen[t])}"`) : '';
-    const cls = (o.c && o.c(i)) || '';
+    const cls = ((o.c && o.c(i)) || '') + (ch.has.has(i) ? ' fresh' : '');
     return o.bars
       ? `<div class="bar ${cls}" ${k}>${o.fill && o.fill(i) ? `<u style="height:${o.fill(i) / max * 110}px"></u>` : ''}<i style="height:${Math.max(3, (+v || 0) / max * 110)}px"></i><em>${esc(t)}</em></div>`
       : `<div class="cell ${cls}" ${k}>${esc(t)}</div>`;
@@ -46,7 +77,7 @@ function row(name, a, o = {}) {
   }
   const ptr = o.p ? `<div class="ptrs">${Object.entries(at).map(([i, ks]) => `<div style="grid-column:${+i + 2}">${ks.map(k => `<span data-k="p:${esc(name + k)}">${esc(k)}</span>`).join('')}</div>`).join('')}</div>` : '';
   const idx = o.idx === false ? '' : `<div class="idx">${a.map((_, i) => `<div style="grid-column:${i + 2}">${o.lab ? esc(o.lab(i)) : i}</div>`).join('')}</div>`;
-  return panel(name, `<div class="arr" style="--n:${n};--a:${before ? '30px' : '0px'};--b:${after ? '30px' : '0px'}"><div class="cells"><s></s>${cells}</div>${idx}${ptr}</div>`, o.note);
+  return panel(name, `<div class="arr" style="--n:${n};--a:${before ? '30px' : '0px'};--b:${after ? '30px' : '0px'}"><div class="cells"><s></s>${cells}</div>${idx}${ptr}</div>`, o.note, ch.text);
 }
 /* Stack, queue, deque, set, list of results */
 function items(name, a, o = {}) {
@@ -54,32 +85,47 @@ function items(name, a, o = {}) {
   a = [...a];
   const t = (DS[name] || {}).type || o.kind || '';
   const ends = /stack/i.test(t) ? ['bottom', 'top'] : /queue|deque/i.test(t) ? ['front', 'back'] : null;
-  const list = a.map((v, i) => `<div class="chip ${(o.c && o.c(v, i)) || ''}">${esc(o.t ? o.t(v, i) : fmt(v))}</div>`).join('');
-  return panel(name, a.length ? `<div class="chips">${ends ? `<small>${ends[0]}</small>` : ''}${list}${ends ? `<small>${ends[1]}</small>` : ''}</div>` : EMPTY, o.note);
+  const text = a.map((v, i) => String(o.t ? o.t(v, i) : fmt(v))), ch = track(name, text, null);
+  const list = a.map((v, i) => `<div class="chip ${(o.c && o.c(v, i)) || ''}${ch.has.has(i) ? ' fresh' : ''}">${esc(text[i])}</div>`).join('');
+  return panel(name, a.length ? `<div class="chips">${ends ? `<small>${ends[0]}</small>` : ''}${list}${ends ? `<small>${ends[1]}</small>` : ''}</div>` : EMPTY, o.note, ch.text);
 }
 /* Hash map */
 function kv(name, m, o = {}) {
   if (!m) return '';
   const e = m instanceof Map ? [...m] : Object.entries(m);
-  return panel(name, e.length ? `<div class="kvs">${e.map(([k, v]) => `<div class="kv ${o.hot !== undefined && String(o.hot) === String(k) ? 'on' : (o.c && o.c(k, v)) || ''}"><b>${esc(o.k ? o.k(k) : fmt(k))}</b><span>${esc(o.t ? o.t(v, k) : fmt(v))}</span></div>`).join('')}</div>` : EMPTY, o.note);
+  const key = k => String(o.k ? o.k(k) : fmt(k)), val = (k, v) => String(o.t ? o.t(v, k) : fmt(v));
+  // o.of tells which object the map belongs to. A different one is not a change.
+  const old = SEEN['of ' + name] === o.of ? SEEN[name] : undefined, now = new Map(e.map(([k, v]) => [key(k), val(k, v)])), fresh = new Set();
+  NEXT[name] = now; NEXT['of ' + name] = o.of;
+  let change = '';
+  if (old) {
+    const more = [], moved = [], gone = [...old.keys()].filter(k => !now.has(k));
+    for (const [k, v] of now) if (!old.has(k)) { more.push(`${k}: ${v}`); fresh.add(k); } else if (old.get(k) !== v) { moved.push(`${k}: ${short(old.get(k))} → ${short(v)}`); fresh.add(k); }
+    change = [say('added', more), say('removed', gone), moved.length > 2 ? `${moved.length} entries changed` : moved.join(', ')].filter(Boolean).join(', ');
+  }
+  return panel(name, e.length ? `<div class="kvs">${e.map(([k, v]) => `<div class="kv ${o.hot !== undefined && String(o.hot) === String(k) ? 'on' : (o.c && o.c(k, v)) || ''}${fresh.has(key(k)) ? ' fresh' : ''}"><b>${esc(key(k))}</b><span>${esc(val(k, v))}</span></div>`).join('')}</div>` : EMPTY, o.note, change);
 }
+/* Adjacency list. hot = the node whose neighbours are being read */
+const adj = (name, l, o = {}) => l ? kv(name, new Map(l.map((x, i) => [i, x])), { note: 'node → neighbours', t: x => x.length ? x.map(o.t || String).join(', ') : 'none', hot: o.hot }) : '';
 /* 2D grid or DP table. o.rh / o.ch are row and column headings */
 function grid(name, g, o = {}) {
   if (!g || !g.length) return '';
   const w = Math.max(...g.map(r => r.length)), rh = o.rh, ch = o.ch;
+  const cell = (r, i, c) => r[c] === undefined ? '' : String(o.t ? o.t(r[c], i, c) : fmt(r[c]));
+  const now = o.still ? { has: new Set() } : track(name, g.flatMap((r, i) => Array.from({ length: w }, (_, c) => cell(r, i, c) === o.blank ? '' : cell(r, i, c))), k => `[${k / w | 0}, ${k % w}]`);
   let h = '';
   if (ch) { h += rh ? '<div class="h"></div>' : ''; for (let c = 0; c < w; c++) h += `<div class="h">${esc(ch(c))}</div>`; }
   g.forEach((r, i) => {
     if (rh) h += `<div class="h">${esc(rh(i))}</div>`;
-    for (let c = 0; c < w; c++) h += `<div class="cell ${(o.c && o.c(i, c)) || ''}">${r[c] === undefined ? '' : esc(o.t ? o.t(r[c], i, c) : fmt(r[c]))}</div>`;
+    for (let c = 0; c < w; c++) h += `<div class="cell ${(o.c && o.c(i, c)) || ''}${now.has.has(i * w + c) ? ' fresh' : ''}">${esc(cell(r, i, c))}</div>`;
   });
-  return panel(name, `<div class="grid" style="--w:${w};${rh ? '--h:max-content' : '--h:'}">${h}</div>`, o.note);
+  return panel(name, `<div class="grid" style="--w:${w};${rh ? '--h:max-content' : '--h:'}">${h}</div>`, o.note, now.text);
 }
 const svg = (w, h, body, max) => `<svg viewBox="0 0 ${w} ${h}" style="max-width:${max || w * 1.08}px" role="img">${body}</svg>`;
 const circ = (x, y, t, cls, sub, r = 17) => `<g class="nd ${cls || ''}"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y + 5}">${esc(t)}</text>${sub !== undefined && sub !== '' && sub !== null ? `<text class="sub" x="${x}" y="${y + r + 13}">${esc(sub)}</text>` : ''}</g>`;
 /* Binary tree from TreeNode objects */
 function btree(name, root, o = {}) {
-  if (!root) return panel(name, EMPTY);
+  if (!root) { NEXT[name] = []; return panel(name, EMPTY); }
   let k = 0, deep = 0, e = '', n = '';
   const pos = new Map();
   (function walk(t, d) { if (!t) return; walk(t.left, d + 1); pos.set(t, [k++ * 44 + 26, d * 58 + 24]); deep = Math.max(deep, d); walk(t.right, d + 1); })(root, 0);
@@ -87,18 +133,22 @@ function btree(name, root, o = {}) {
     for (const c of [t.left, t.right]) if (c) { const [a, b] = pos.get(c); e += `<line x1="${x}" y1="${y}" x2="${a}" y2="${b}"/>`; }
     n += circ(x, y, fmt(t.val), o.c && o.c(t), o.s && o.s(t));
   }
-  return panel(name, svg(k * 44 + 8, deep * 58 + 62, e + n), o.note || (DS[name] ? '' : 'binary tree'));
+  const now = [...pos.keys()].map(t => fmt(t.val)), old = SEEN[name] || now;
+  NEXT[name] = now;
+  return panel(name, svg(k * 44 + 8, deep * 58 + 62, e + n), o.note || (DS[name] ? '' : 'binary tree'), [say('added', extra(old, now).map(i => now[i])), say('removed', extra(now, old).map(i => old[i]))].filter(Boolean).join(', '));
 }
 /* Heap array drawn as the tree it represents */
 function heapTree(name, a, o = {}) {
   if (!a) return '';
-  if (!a.length) return panel(name, EMPTY);
+  if (!a.length) return btree(name, null);
   const mk = i => i < a.length ? { val: o.t ? o.t(a[i]) : fmt(a[i]), i, left: mk(2 * i + 1), right: mk(2 * i + 2) } : null;
   return btree(name, mk(0), { c: t => o.c && o.c(t.i), s: t => 'i=' + t.i, note: 'heap array drawn as a tree' });
 }
 /* Any rooted tree: {label, kids, cls}. Used for tries and recursion trees */
 function gtree(name, root, o = {}) {
   if (!root) return '';
+  const labels = []; if (!o.still) (function walk(t) { labels.push(String(t.label)); t.kids.forEach(walk); })(root);
+  const now = track(name, labels, null);
   const H = o.h || 54, wide = t => Math.max(26, String(t.label).length * 8 + 12);
   const W = (function m(t) { return t.kids.length ? Math.max(...t.kids.map(m)) : wide(t) + 8; })(root);
   let x = 0, deep = 0, e = '', n = '';
@@ -114,7 +164,7 @@ function gtree(name, root, o = {}) {
   };
   place(root, 0);
   const w = Math.max(x * W + 4, 90);
-  return panel(name, `<div class="wide">${svg(w, deep * H + 52, e + n, w * 1.05).replace('style="', `style="min-width:${Math.min(w * .72, 900)}px;`)}</div>`, o.note);
+  return panel(name, `<div class="wide">${svg(w, deep * H + 52, e + n, w * 1.05).replace('style="', `style="min-width:${Math.min(w * .72, 900)}px;`)}</div>`, o.note, now.text);
 }
 /* Recursion tracing: enter() adds a call under the current one, leave() returns from it */
 function enter(T, label) {
@@ -125,7 +175,7 @@ function enter(T, label) {
 function leave(T, sub, cls) { if (sub !== undefined) T.cur.sub = sub; T.cur.cls = cls || T.cur.cls || 'ok'; T.last = T.cur; T.cur = T.cur.up; }
 function calls(T, o = {}) {
   const live = new Set(); for (let c = T.cur; c; c = c.up) live.add(c);
-  return gtree(o.name || 'calls', T.root, { ...o, c: t => t === T.cur ? 'on' : live.has(t) ? 'win' : t.cls || 'ok', path: t => live.has(t) });
+  return gtree(o.name || 'calls', T.root, { still: true, ...o, c: t => t === T.cur ? 'on' : live.has(t) ? 'win' : t.cls || 'ok', path: t => live.has(t) });
 }
 /* Graph on a circle, or at o.pos. Edges are [from, to, weight?] */
 function graph(name, n, edges, o = {}) {
@@ -158,8 +208,10 @@ function ll(name, nodes, o = {}) {
     s += `<g class="nd ${(o.c && o.c(n, i)) || (mark[i] ? 'on' : '')}"><rect x="${X(i) - 17}" y="${y - 17}" width="34" height="34" rx="8"/><text x="${X(i)}" y="${y + 5}">${esc(fmt(n.val))}</text></g>`;
     (mark[i] || []).forEach((k, d) => { p += `<text class="ptr" x="${X(i)}" y="${y + 36 + d * 16}">${esc(k)}</text>`; });
   });
-  const w = nodes.length * G + 6;
-  return panel(name, `<div class="wide">${svg(w, y + 30 + deep * 16, e + s + p, w * 1.08).replace('style="', `style="min-width:${w * .7}px;`)}</div>`, o.note || (DS[name] ? '' : 'linked list'));
+  const w = nodes.length * G + 6, all = nodes.map(n => fmt(n.val)), links = nodes.filter(n => n.next).map(n => `${fmt(n.val)} → ${fmt(n.next.val)}`);
+  const seen = diff(SEEN[name], all, null).text, moved = diff(SEEN['links ' + name], links, null).text;
+  NEXT[name] = all; NEXT['links ' + name] = links;
+  return panel(name, `<div class="wide">${svg(w, y + 30 + deep * 16, e + s + p, w * 1.08).replace('style="', `style="min-width:${w * .7}px;`)}</div>`, o.note || (DS[name] ? '' : 'linked list'), (seen !== 'reordered' && seen) || moved);
 }
 /* Intervals on a number line */
 function spans(name, a, o = {}) {
@@ -168,7 +220,7 @@ function spans(name, a, o = {}) {
   const lo = o.lo ?? Math.min(...a.map(s => s[0])), hi = o.hi ?? Math.max(...a.map(s => s[1])), r = Math.max(1, hi - lo);
   return panel(name, `<div class="spans">${a.map((s, i) => `<div><i class="${(o.c && o.c(i)) || ''}" style="margin-left:${(s[0] - lo) / r * 82}%;width:${Math.max(3, (s[1] - s[0]) / r * 82)}%"></i><em>${s[0]}–${s[1]}</em></div>`).join('')}</div>`, o.note);
 }
-const bits = (name, n, w = 8, o = {}) => row(name, (n >>> 0).toString(2).padStart(w, '0').slice(-w), { lab: i => w - 1 - i, note: 'decimal ' + n, ...o });
+const bits = (name, n, w = 8, o = {}) => row(name, (n >>> 0).toString(2).padStart(w, '0').slice(-w), { lab: i => w - 1 - i, still: true, note: 'decimal ' + n, ...o });
 
 /* Input builders used by the traced code */
 function list(vals, T) { const ns = vals.map(v => new ListNode(v)); ns.forEach((n, i) => { n.next = ns[i + 1] || null; }); if (T) T.nodes = [...(T.nodes || []), ...ns]; return ns[0] || null; }
@@ -211,16 +263,24 @@ const MAX_STEPS = 1200;
 function trace(a, input) {
   setDS(Object.fromEntries(a.ds.map(([n, type], i) => [n, { type, n: i % 4 }])));
   const steps = [], T = {};
+  SEEN = {};
   const $ = (line, note, get) => {
     if (steps.length >= MAX_STEPS) throw new RangeError('too many steps');
     const v = {};
     for (const k in get) try { v[k] = get[k](); if (v[k] === globalThis || typeof v[k] === 'function' || (v[k] && typeof v[k] === 'object' && v[k] === globalThis[k])) v[k] = undefined; } catch { /* not in scope on this line */ }
     const vars = a.show.filter(k => v[k] !== undefined && (v[k] === null || typeof v[k] !== 'object' || isNode(v[k]))).map(k => [k, fmt(v[k])]);
     note = note.replace(/(\d+)((?: [A-Za-z][A-Za-z-]*)+)\(s\)/g, (m, n, w) => n + w + (n === '1' ? '' : 's')).replace(/(^|[\s(\[,])-(?=\d)/g, '$1−');
-    steps.push({ line, note, vars, html: a.view(v, T).filter(Boolean).join('') });
+    NEXT = {};
+    let html = a.view(v, T).filter(Boolean).join('');
+    // Every listed structure stays on screen, also before it exists and after it is gone
+    for (const [name] of a.ds) if (!html.includes(`<h3><b>${esc(name)}</b>`)) html += panel(name, '<p class="empty">not in use at this step</p>');
+    SEEN = NEXT;
+    steps.push({ line, note, vars, html });
   };
   const result = a.run(JSON.parse(JSON.stringify(input)), $, T);
-  return { steps, result };
+  // A drawing on top with several structures below it: put those side by side
+  const pair = steps.some(s => s.html.split('<section class="panel').length > 3) && /^<section[^>]*>(?:(?!<\/section>).)*<svg/s.test(steps[steps.length - 1].html);
+  return { steps, result, pair };
 }
 
 /* Classes driven by a list of operations such as "put 3 30" */
@@ -229,7 +289,9 @@ const runOps = (o, ops, T) => ops.map((s, i) => { T.i = i; const [n, ...a] = s.s
 const opsRow = (ops, T) => items('operations', ops, { c: (v, i) => i === T.i ? 'on' : i < T.i ? 'dim' : '' });
 /* Hash table with a chain at each index */
 function chainTable(name, table, o = {}) {
-  return panel(name, `<div class="buckets">${table.map((e, i) => { let s = ''; for (let n = 0; e && n < 20; e = e.next, n++) s += `<span class="chip ${e === o.e ? 'on' : ''}">${e.key}: ${e.value}</span>`; return `<b class="${i === o.i ? 'on' : ''}">${i}</b><div class="chips">${s || '<small>empty</small>'}</div>`; }).join('')}</div>`, o.note);
+  const all = []; for (let e of table) for (let n = 0; e && n < 20; e = e.next, n++) all.push(`${e.key}: ${e.value}`);
+  const ch = diff(SEEN[name], all); NEXT[name] = all;
+  return panel(name, `<div class="buckets">${table.map((e, i) => { let s = ''; for (let n = 0; e && n < 20; e = e.next, n++) s += `<span class="chip ${e === o.e ? 'on' : ''}">${e.key}: ${e.value}</span>`; return `<b class="${i === o.i ? 'on' : ''}">${i}</b><div class="chips">${s || '<small>empty</small>'}</div>`; }).join('')}</div>`, o.note, ch.text);
 }
 /* (2,4) tree as a general tree */
 const tree24 = n => ({ label: n.values.join(' | ') || 'empty', n, kids: n.children.map(tree24) });
@@ -244,7 +306,7 @@ function skipRows(head) {
 function align(text, pattern, i, j, o = {}) {
   const w = text.length, s = i || 0;
   return grid('alignment', [[...text], Array.from({ length: w }, (_, c) => pattern[c - s] ?? '')], {
-    ch: String, t: v => v, note: 'text above, pattern below',
+    ch: String, t: v => v, still: true, note: 'text above, pattern below',
     c: (r, c) => c < s || c >= s + pattern.length ? (r ? 'none' : c < s ? 'dim' : '') : i === undefined ? '' : j === undefined ? (o.all ? 'cmp' : 'win') : c - s === j ? (text[c] === pattern[j] ? 'on' : 'bad') : c - s > j ? 'ok' : 'win',
   });
 }

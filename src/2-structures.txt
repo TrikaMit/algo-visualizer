@@ -11,8 +11,8 @@ in: s="{[()]}[]" => true
 in: s="([)]" => false
 in: s="((" => false
 check: /^[()\[\]{}]*$/.test(s) || 'Use only brackets: ( ) [ ] { }'
-vars: -s i ch stack
-view: row('s',s,{p:{i},c:j=>j===i?'on':j<i?'dim':''}), items('stack',stack,{c:(v,j)=>j===stack.length-1?'cmp':''})
+vars: -s i ch stack pairs
+view: row('s',s,{p:{i},c:j=>j===i?'on':j<i?'dim':''}), items('stack',stack,{c:(v,j)=>j===stack.length-1?'cmp':''}), kv('pairs',pairs,{hot:ch,note:'closer → its opener'})
 call: isValid(s)
 code:
 function isValid(s: string): boolean {
@@ -432,7 +432,7 @@ also: 208 Implement Trie; 211 Design Add and Search Words; 212 Word Search II; 6
 in: ops=["insert car","insert cat","insert do","search car","search ca","startsWith ca"] => [null,null,null,true,false,true]
 check: ops.every(o=>/^(insert|search|startsWith) [a-z]+$/.test(o)) || 'Write operations as "insert car", "search car" or "startsWith ca"'
 vars: -ops ch
-view: items('ops',ops,{c:(v,i)=>i===T.i?'on':i<T.i?'dim':''}), T.me?gtree('root',trieTree(T.me.root),{w:44,c:t=>t.n===T.n?'on':t.n.isWord?'ok':'',note:'filled = end of a word'}):''
+view: items('ops',ops,{c:(v,i)=>i===T.i?'on':i<T.i?'dim':''}), T.me?gtree('root',trieTree(T.me.root),{w:44,c:t=>t.n===T.n?'on':t.n.isWord?'ok':'',note:'filled = end of a word'}):'', T.n?kv('children',new Map([...T.n.children].map(([k,c])=>[k,c.isWord?'word':'node'])),{hot:ch,of:T.n,note:'of the current node'}):''
 call: ((t, r) => { ops.forEach((o, i) => { T.i = i; const [n, w] = o.split(' '); r.push(t[n](w) ?? null); }); return r; })(new Trie(), [])
 code:
 class TrieNode {

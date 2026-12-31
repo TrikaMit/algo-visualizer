@@ -180,10 +180,6 @@ main.sheet{padding:0}
 #pick dd{margin:0;font-weight:500}
 #all{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--bg);padding:12px 0}
 #all .btn.go{background:var(--on);color:var(--night);border:0;font-weight:600;min-width:112px}
-/* Panels after the first share a line */
-.card .pair{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:0 18px}
-.card .pair .panel{flex:0 1 calc(50% - 9px)}
-.card .pair .panel:first-child{flex-basis:100%}
 #cards.fit{align-items:start}
 #all label[hidden]{display:none}
 #all label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
@@ -240,7 +236,7 @@ main.sheet{padding:0}
   <div id="dsl"></div>
 
 <style>
-#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:minmax(0,1fr);height:clamp(400px,calc(100dvh - 366px),720px);border-radius:14px 14px 0 0;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:minmax(0,1fr);--base:clamp(400px,calc(100dvh - 366px),720px);height:max(var(--base),min(var(--base) + var(--more,0px),100dvh - 80px));border-radius:14px 14px 0 0;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}
 #see,#src,#viz,#code{min-height:0}
 #see{background:var(--pane);display:flex;flex-direction:column}
 #note{padding:14px 18px;min-height:78px;font-size:17px;line-height:1.45;border-bottom:1px solid var(--line)}
@@ -258,6 +254,15 @@ main.sheet{padding:0}
 .ds0{--c:var(--d0)}.ds1{--c:var(--d1)}.ds2{--c:var(--d2)}.ds3{--c:var(--d3)}
 .ds h3 b{background:var(--c);color:var(--dt);border-radius:5px;padding:0 7px}
 .ds h3 span{color:var(--c)}
+/* Panels after the first share a line, so the drawing and its data structures fit on screen together */
+.pair{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:0 18px}
+.pair .panel{flex:0 1 max(calc(50% - 9px),140px)}
+.pair .panel:first-child{flex-basis:100%}
+.pair .panel:first-child svg{max-height:180px}
+.pair .panel{margin-bottom:10px}
+.change{font:600 13px/1.5 var(--mono);color:var(--on-ink)}
+.fresh{outline:2px solid var(--on-ink);outline-offset:1px}
+.bar.fresh{outline:0}.bar.fresh em{color:var(--on-ink);font-weight:600}
 .empty{color:var(--soft);font-size:14px}
 .cell{display:grid;place-items:center;min-height:38px;border-radius:7px;background:var(--cell);font:500 15px/1.1 var(--mono);text-align:center;overflow-wrap:anywhere;padding:2px}
 .arr{margin-left:-4px}
@@ -322,7 +327,7 @@ svg .ptr{fill:var(--on-ink);font-size:14px}
 #helper summary{font-family:"Red Hat Text",sans-serif;cursor:pointer;min-height:32px;color:var(--ink)}
 #helper pre{margin:6px 0;white-space:pre}
 /* The control bar is the same deep green in both themes */
-#play{color-scheme:dark;color:#fff;display:flex;align-items:center;gap:8px;background:var(--deck);padding:10px 14px;border-radius:0 0 14px 14px}
+#play{color-scheme:dark;color:#fff;display:flex;align-items:center;gap:8px;background:var(--deck);padding:10px 14px;border-radius:0 0 14px 14px;position:sticky;bottom:0;z-index:3}
 #play button{height:44px;min-width:44px;border:0;border-radius:10px;background:var(--key);display:grid;place-items:center}
 #play :focus-visible{outline-color:var(--on)}
 #play button:hover{background:var(--key-hot)}
@@ -332,7 +337,7 @@ svg .ptr{fill:var(--on-ink);font-size:14px}
 #count{font:500 14px var(--mono);white-space:nowrap}
 #rate{height:44px;border-radius:10px;border:0;background:var(--key);padding:0 8px}
 #rate option{background:var(--key);color:#fff}
-@media(max-width:860px){#stage{display:block;height:auto;border-radius:14px 14px 0 0}#viz{max-height:44dvh;min-height:190px}#code{max-height:36dvh}#play{position:sticky;bottom:0;z-index:3;gap:6px;padding:8px;border-radius:0 0 14px 14px}#ends{display:none!important}}
+@media(max-width:860px){#stage{display:block;height:auto;border-radius:14px 14px 0 0}#viz{max-height:44dvh;min-height:190px}#viz.pair{max-height:62dvh}#viz.pair .panel:first-child svg{max-height:150px}#code{max-height:36dvh}#play{gap:6px;padding:8px;border-radius:0 0 14px 14px}#ends{display:none!important}}
 @media(max-width:480px){.grid{gap:2px;grid-template-columns:var(--h) repeat(var(--w),minmax(14px,46px))}#play #first{display:none!important}#count{font-size:13px}#seek{margin:0}#note{font-size:16px;min-height:98px}#code{font-size:13px}.ln>i{width:34px;padding-right:10px}}
 </style>
   <section id="stage" aria-label="Visualization and code">
@@ -340,7 +345,7 @@ svg .ptr{fill:var(--on-ink);font-size:14px}
       <p id="note" aria-live="polite"></p>
       <div id="vars"></div>
       <div id="viz"></div>
-      <div id="key"><span><i style="--c:var(--on)"></i>current</span><span><i style="--c:var(--cmp)"></i>used or compared</span><span><i style="--c:var(--win)"></i>in play</span><span><i style="--c:var(--ok)"></i>done</span><span><i style="--c:var(--dim);outline:1px solid var(--dim-key)"></i>ruled out or passed</span><span><i style="--c:var(--bad)"></i>fails or removed</span></div>
+      <div id="key"><span><i style="--c:var(--on)"></i>current</span><span><i style="--c:var(--cmp)"></i>used or compared</span><span><i style="--c:var(--win)"></i>in play</span><span><i style="--c:var(--ok)"></i>done</span><span><i style="--c:var(--dim);outline:1px solid var(--dim-key)"></i>ruled out or passed</span><span><i style="--c:var(--bad)"></i>fails or removed</span><span><i style="--c:none;outline:2px solid var(--on-ink);outline-offset:-1px"></i>just changed</span></div>
     </div>
     <div id="src">
       <header><span>TypeScript. Click a line to jump to the next time it runs.</span><button id="copy">Copy</button></header>
@@ -480,7 +485,7 @@ function openSummary(s) {
   $('cards').innerHTML = s.cards.map(c => {
     const a = byId(c.id), n = esc(a.name);
     return `<section class="card" aria-label="${n}"><header><h3><a href="#${a.id}">${n}</a></h3><p>${esc(c.text)}</p><p class="price">${esc(c.cost)}</p></header>
-<div class="scene${c.pair ? ' pair' : ''}" tabindex="0" role="region" aria-label="${n} drawing"></div><p class="say"></p>
+<div class="scene" tabindex="0" role="region" aria-label="${n} drawing"></div><p class="say"></p>
 <footer><button class="go"></button><button class="fwd" aria-label="Next step of ${n}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v14l10-7z"/></svg></button><input type="range" min="0" value="0" aria-label="Step of ${n}"><span></span></footer></section>`;
   }).join('');
   cards = s.cards.map((spec, i) => {
@@ -497,7 +502,8 @@ function fillCards(s) {
   for (const c of cards) {
     pauseCard(c);
     if (c.steps && typeof c.spec.input !== 'function') { showCard(c, 0, true); continue; }
-    c.steps = trace(c.a, cardInput(s, c.spec, +$('suminput').value || 0)).steps;
+    const t = trace(c.a, cardInput(s, c.spec, +$('suminput').value || 0));
+    c.steps = t.steps; c.scene.classList.toggle('pair', t.pair);
     c.seek.max = c.steps.length - 1;
     showCard(c, 0, true);
   }
@@ -542,8 +548,8 @@ $('allreset').onclick = () => { for (const c of cards) { pauseCard(c); showCard(
 $('suminput').onchange = () => fillCards(SUMMARIES.find(s => s.id === special));
 $('sumrate').onchange = e => { $('rate').value = e.target.value; save('rate', e.target.value); };
 let wide = innerWidth;
-addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; if (cards.length) fitCards(); } });
-document.fonts?.ready.then(() => { if (cards.length) fitCards(); });
+addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; if (cards.length) fitCards(); else if (steps.length) { fitStage(); show(at, true); } } });
+document.fonts?.ready.then(() => { if (cards.length) fitCards(); else if (steps.length) { fitStage(); show(at, true); } });
 
 function open(id, keep) {
   stop();
@@ -610,11 +616,26 @@ function run(vals, start = 0) {
   try { t = trace(algo, vals); if (!t.steps.length) throw Error('empty'); }
   catch (e) { $('err').textContent = e instanceof RangeError ? 'This input takes too many steps to show. Try a smaller one.' : 'This input could not be drawn. Try one closer to the examples.'; return false; }
   input = vals; steps = t.steps; result = t.result;
+  $('viz').classList.toggle('pair', t.pair);
   $('seek').max = steps.length - 1;
   const hit = new Set(steps.map(s => s.line));
   for (const b of $('lines').children) b.classList.toggle('hit', hit.has(+b.dataset.l));
+  fitStage();
   show(Math.min(start, steps.length - 1), true);
   return true;
+}
+/* Make the stage tall enough for its tallest step, up to the height of the window, so every structure is in view */
+function fitStage() {
+  const stage = $('stage'), viz = $('viz');
+  stage.style.setProperty('--more', '0px');
+  let more = 0;
+  if (getComputedStyle(stage).display === 'grid') for (const s of steps) {
+    $('note').textContent = s.note;
+    $('vars').innerHTML = s.vars.map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join('') + (s === steps[steps.length - 1] ? `<span>result <b>${esc(fmt(result))}</b></span>` : '');
+    viz.innerHTML = s.html;
+    more = Math.max(more, viz.scrollHeight - viz.clientHeight);
+  }
+  stage.style.setProperty('--more', more + 'px');
 }
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 /* Put a step's drawing on the page. With move, items that kept their key slide to their new place */

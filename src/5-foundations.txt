@@ -709,7 +709,7 @@ in: values=[30,10,50,20,40]; heads=[0,2,1,0,1]; target=40 => true
 in: values=[30,10,50,20,40]; heads=[1,0,2,0,0]; target=35 => false
 check: values.length===heads.length&&values.length<=9&&new Set(values).size===values.length&&heads.every(h=>h>=0&&h<=4) || 'Up to 9 different values, and for each one its number of heads in a row (0 to 4)'
 vars: -values -heads -target val promotions node -path -below
-view: T.me?grid('head',skipRows(T.me.head).map(r=>r.map(n=>n?(n.val===-Infinity?'−∞':n.val):'→')),{rh:r=>'level '+(skipRows(T.me.head).length-1-r),c:(r,c)=>{const n=skipRows(T.me.head)[r][c];return !n?'dim':n===node?'on':path&&path.includes(n)?'cmp':T.seen.has(n)?'ok':'win'}}):''
+view: T.me?grid('head',skipRows(T.me.head).map(r=>r.map(n=>n?(n.val===-Infinity?'−∞':n.val):'→')),{blank:'→',rh:r=>'level '+(skipRows(T.me.head).length-1-r),c:(r,c)=>{const n=skipRows(T.me.head)[r][c];return !n?'dim':n===node?'on':path&&path.includes(n)?'cmp':T.seen.has(n)?'ok':'win'}}):''
 setup: T.seen = new Set();
 call: (l => { values.forEach((v, i) => l.insert(v, heads[i])); T.seen.clear(); return l.search(target); })(new SkipList())
 code:
@@ -834,8 +834,8 @@ trap: With an explicit stack instead of recursion, mark nodes when you take them
 also: 200 Number of Islands; 547 Number of Provinces; 133 Clone Graph; 1971 Find if Path Exists in Graph; 785 Is Graph Bipartite?
 in: n=7; edges=[[0,1],[0,2],[1,3],[1,4],[2,5],[4,5]]; start=0 => [0,1,3,4,5,2]
 check: n>=1&&n<=9&&start>=0&&start<n&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each edge is [a, b] with nodes below n'
-vars: -n -edges -start node next visited order
-view: graph('graph',n,edges,{c:i=>i===node?'on':T.on.has(i)?'win':visited&&visited.has(i)?'ok':'',ec:e=>(e[0]===node&&e[1]===next)||(e[1]===node&&e[0]===next)?'on':''}), stack(T0(T)), items('order',order)
+vars: -n -edges -start -list node next visited order
+view: graph('graph',n,edges,{c:i=>i===node?'on':T.on.has(i)?'win':visited&&visited.has(i)?'ok':'',ec:e=>(e[0]===node&&e[1]===next)||(e[1]===node&&e[0]===next)?'on':''}), stack(T0(T)), items('visited',visited), items('order',order), adj('list',list,{hot:node})
 setup: T.c = {}; T.on = new Set();
 call: depthFirst(n, edges, start)
 code:
@@ -874,8 +874,8 @@ trap: Mark a node when it enters the queue. If you wait until it leaves, the sam
 also: 1926 Nearest Exit from Entrance in Maze; 994 Rotting Oranges; 102 Binary Tree Level Order Traversal; 127 Word Ladder; 785 Is Graph Bipartite?
 in: n=7; edges=[[0,1],[0,2],[1,3],[1,4],[2,5],[4,5]]; start=0 => [0,1,2,3,4,5]
 check: n>=1&&n<=9&&start>=0&&start<n&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each edge is [a, b] with nodes below n'
-vars: -n -edges -start node next queue visited
-view: graph('graph',n,edges,{c:i=>i===node?'on':queue&&queue.slice(T.h||0).includes(i)?'cmp':visited&&visited.has(i)?'ok':'',ec:e=>(e[0]===node&&e[1]===next)||(e[1]===node&&e[0]===next)?'on':''}), items('queue',(queue||[]).slice(T.h||0)), items('visited order',(queue||[]).slice(0,T.h||0))
+vars: -n -edges -start -list node next queue visited
+view: graph('graph',n,edges,{c:i=>i===node?'on':queue&&queue.slice(T.h||0).includes(i)?'cmp':visited&&visited.has(i)?'ok':'',ec:e=>(e[0]===node&&e[1]===next)||(e[1]===node&&e[0]===next)?'on':''}), items('queue',(queue||[]).slice(T.h||0)), items('visited',visited), items('taken from the queue',(queue||[]).slice(0,T.h||0)), adj('list',list,{hot:node})
 call: breadthFirst(n, edges, start)
 code:
 function breadthFirst(n: number, edges: number[][], start: number): number[] {
@@ -946,8 +946,8 @@ also: 1584 Min Cost to Connect All Points; 1135 Connecting Cities With Minimum C
 in: n=5; edges=[[0,1,4],[0,2,1],[1,2,2],[1,3,5],[2,3,8],[3,4,3]] => 11
 in: n=4; edges=[[0,1,3],[2,3,4]] => null
 check: n>=1&&n<=9&&edges.every(e=>e.length===3&&e[0]>=0&&e[0]<n&&e[1]>=0&&e[1]<n) || 'n up to 9; each edge is [a, b, weight] with nodes below n'
-vars: -n -edges weight from node total heap visited
-view: graph('graph',n,edges,{c:i=>i===node?'on':visited&&visited.has(i)?'ok':'',ec:e=>T.mst.some(m=>(m[0]===e[0]&&m[1]===e[1])||(m[0]===e[1]&&m[1]===e[0]))?'ok':(e[0]===from&&e[1]===node)||(e[1]===from&&e[0]===node)?'on':'ghost'}), items('heap',heap&&[...heap.items].sort((x,y)=>x[0]-y[0]),{t:x=>`${x[1]}–${x[2]}: ${x[0]}`,c:(x,i)=>i?'':'cmp',note:'edges, cheapest first'}), items('visited',visited)
+vars: -n -edges -list weight from node total heap visited
+view: graph('graph',n,edges,{c:i=>i===node?'on':visited&&visited.has(i)?'ok':'',ec:e=>T.mst.some(m=>(m[0]===e[0]&&m[1]===e[1])||(m[0]===e[1]&&m[1]===e[0]))?'ok':(e[0]===from&&e[1]===node)||(e[1]===from&&e[0]===node)?'on':'ghost'}), items('heap',heap&&[...heap.items].sort((x,y)=>x[0]-y[0]),{t:x=>`${x[1]}–${x[2]}: ${x[0]}`,c:(x,i)=>i?'':'cmp',note:'edges, cheapest first'}), items('visited',visited), adj('list',list,{hot:node,t:([w,,b])=>`${b} (cost ${w})`})
 setup: T.mst = [];
 helpers: MinHeap
 call: prim(n, edges)

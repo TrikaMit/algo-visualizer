@@ -140,8 +140,8 @@ also: 210 Course Schedule II; 207 Course Schedule; 269 Alien Dictionary; 310 Min
 in: n=6; edges=[[0,1],[0,2],[1,3],[2,3],[2,4],[3,5],[4,5]] => [0,1,2,3,4,5]
 in: n=4; edges=[[0,1],[1,2],[2,3],[3,1]] => null
 check: n>=1&&n<=9&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each edge is [from, to] with nodes below n'
-vars: -n -edges node after indegree queue order
-view: graph('graph',n,edges,{dir:1,c:i=>i===node?'on':(order||[]).includes(i)?'ok':(queue||[]).slice(T.h||0).includes(i)?'cmp':'',ec:e=>(order||[]).includes(e[0])?(e[0]===node&&e[1]===after?'on':'gone'):'',s:i=>indegree?'in: '+indegree[i]:''}), items('queue',(queue||[]).slice(T.h||0)), items('order',order,{c:()=>'ok'})
+vars: -n -edges -next node after indegree queue order
+view: graph('graph',n,edges,{dir:1,c:i=>i===node?'on':(order||[]).includes(i)?'ok':(queue||[]).slice(T.h||0).includes(i)?'cmp':'',ec:e=>(order||[]).includes(e[0])?(e[0]===node&&e[1]===after?'on':'gone'):'',s:i=>indegree?'in: '+indegree[i]:''}), items('queue',(queue||[]).slice(T.h||0)), row('indegree',indegree,{c:k=>k===after?'on':(order||[]).includes(k)?'dim':'',note:'edges still coming in'}), items('order',order,{c:()=>'ok'}), adj('next',next,{hot:node})
 call: topologicalSort(n, edges)
 code:
 function topologicalSort(n: number, edges: number[][]): number[] | null {
@@ -182,8 +182,8 @@ also: 207 Course Schedule; 802 Find Eventual Safe States; 210 Course Schedule II
 in: n=5; edges=[[0,1],[0,2],[1,3],[2,3],[3,4],[4,1]] => true
 in: n=4; edges=[[0,1],[0,2],[1,3],[2,3]] => false
 check: n>=1&&n<=9&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each edge is [from, to] with nodes below n'
-vars: -n -edges node after state
-view: graph('graph',n,edges,{dir:1,c:i=>i===T.bad?'bad':i===node?'on':state&&state[i]===1?'win':state&&state[i]===2?'ok':'',ec:e=>e[0]===node&&e[1]===after?'on':'',s:i=>state?['new','on path','done'][state[i]]:''}), stack(T0(T))
+vars: -n -edges -next node after state
+view: graph('graph',n,edges,{dir:1,c:i=>i===T.bad?'bad':i===node?'on':state&&state[i]===1?'win':state&&state[i]===2?'ok':'',ec:e=>e[0]===node&&e[1]===after?'on':'',s:i=>state?['new','on path','done'][state[i]]:''}), stack(T0(T)), row('state',state,{c:k=>k===node?'on':state[k]===1?'win':state[k]===2?'ok':'',note:'0 new, 1 on the path, 2 finished'}), adj('next',next,{hot:node})
 setup: T.c = {};
 call: hasCycle(n, edges)
 code:
@@ -272,8 +272,8 @@ also: 743 Network Delay Time; 1631 Path With Minimum Effort; 1514 Path with Maxi
 in: n=5; edges=[[0,1,4],[0,2,1],[2,1,2],[1,3,1],[2,3,5],[3,4,3]]; source=0 => [0,3,1,4,7]
 in: n=3; edges=[[0,1,1]]; source=0 => [0,1,null]
 check: n>=1&&n<=9&&source>=0&&source<n&&edges.every(e=>e.length===3&&Math.min(...e)>=0&&e[0]<n&&e[1]<n) || 'Each edge is [from, to, weight ≥ 0] with nodes below n'
-vars: -n -edges -source d node to weight heap dist
-view: graph('graph',n,edges,{dir:1,c:i=>i===node?'on':T.done.has(i)?'ok':'',ec:e=>e[0]===node&&e[1]===to?'on':'',s:i=>dist?'d='+fmt(dist[i]):''}), heapTree('heap',heap&&heap.items,{t:x=>x[0],c:i=>i?'':'cmp'}), items('heap entries',heap&&heap.items,{t:x=>`node ${x[1]} at ${x[0]}`,note:'node and its distance'}), row('dist',dist)
+vars: -n -edges -source -next d node to weight heap dist
+view: graph('graph',n,edges,{dir:1,c:i=>i===node?'on':T.done.has(i)?'ok':'',ec:e=>e[0]===node&&e[1]===to?'on':'',s:i=>dist?'d='+fmt(dist[i]):''}), heapTree('heap',heap&&heap.items,{t:x=>x[0],c:i=>i?'':'cmp'}), items('heap entries',heap&&heap.items,{t:x=>`node ${x[1]} at ${x[0]}`,note:'node and its distance'}), row('dist',dist,{c:k=>k===to?'on':T.done.has(k)?'ok':''}), adj('next',next,{hot:node,t:([b,w])=>`${b} (cost ${w})`})
 setup: T.done = new Set();
 helpers: MinHeap
 call: dijkstra(n, edges, source)
@@ -397,7 +397,7 @@ in: n=5; edges=[[0,1,4],[0,2,1],[1,2,2],[1,3,5],[2,3,8],[3,4,3]] => 11
 in: n=4; edges=[[0,1,3],[2,3,4]] => null
 check: n>=1&&n<=9&&edges.every(e=>e.length===3&&Math.min(e[0],e[1])>=0&&e[0]<n&&e[1]<n) || 'Each edge is [a, b, cost] with nodes below n'
 vars: -n -edges a b cost total used
-view: graph('graph',n,edges,{c:i=>i===a||i===b?'on':T.g?groupColour(T,n,k=>T.g.find(k))(i):'',ec:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'gone':'ghost',note:'colour = connected group'}), items('edges by cost',edges,{t:e=>`${e[0]}–${e[1]}: ${e[2]}`,c:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'dim':''})
+view: graph('graph',n,edges,{c:i=>i===a||i===b?'on':T.g?groupColour(T,n,k=>T.g.find(k))(i):'',ec:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'gone':'ghost',note:'colour = connected group'}), T.g?items('groups',Object.values(Array.from({length:n},(_,k)=>k).reduce((m,k)=>{(m[T.g.find(k)]||=[]).push(k);return m},{})),{t:g=>'{'+g.join(', ')+'}',c:g=>g.includes(a)||g.includes(b)?'on':'',note:'connected nodes share a set'}):'', items('edges by cost',edges,{t:e=>`${e[0]}–${e[1]}: ${e[2]}`,c:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'dim':''})
 setup: T.k = {}; T.i = -1;
 helpers: UnionFind
 call: kruskal(n, edges)
@@ -575,7 +575,7 @@ also: 52 N-Queens II; 37 Sudoku Solver; 698 Partition to K Equal Sum Subsets
 in: n=4 => [[1,3,0,2],[2,0,3,1]]
 check: n>=1&&n<=5 || 'n from 1 to 5'
 vars: n r c queens cols diag anti out
-view: grid('board',Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>queens&&queens[i]===j?'♛':'')),{t:v=>v,rh:String,ch:String,c:(i,j)=>i===r&&j===c?(queens[i]===j?'on':'bad'):queens&&queens[i]===j?'ok':(i+j)%2?'win':''}), items('cols',cols), items('diag',diag,{note:'r − c'}), items('anti',anti,{note:'r + c'}), items('out',out,{t:v=>'['+v+']'})
+view: grid('board',Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>queens&&queens[i]===j?'♛':'')),{t:v=>v,rh:String,ch:String,c:(i,j)=>i===r&&j===c?(queens[i]===j?'on':'bad'):queens&&queens[i]===j?'ok':(i+j)%2?'win':''}), items('queens',queens,{note:'column of the queen in each row'}), items('cols',cols), items('diag',diag,{note:'r − c'}), items('anti',anti,{note:'r + c'}), items('out',out,{t:v=>'['+v+']'})
 call: solveNQueens(n)
 code:
 // Returns the queen's column for each row, e.g. [1,3,0,2].

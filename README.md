@@ -46,4 +46,6 @@ Markers in the code become recorded steps and are removed from what the page sho
 - `//< note` records a step before the line (use it on `return`)
 - `//! code` runs hidden JavaScript, for drawing only
 
-`view:` returns the drawing for each step, using the helpers in `public/viz.js`. In `vars:`, a leading `-` makes a variable available to `view` without listing it on the page. Each `in:` line is one example: `input => expected result`.
+`view:` returns the drawing for each step, using the helpers in `public/viz.js`. Each structure listed in `ds:` needs a panel with the same name in `view:`. The panel stays on screen for every step, and the page marks what changed since the step before. `npm test` fails if a listed structure is never drawn.
+
+In `vars:`, a leading `-` makes a variable available to `view` without listing it on the page. Each `in:` line is one example: `input => expected result`.
