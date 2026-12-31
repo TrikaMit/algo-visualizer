@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>LeetCode pattern visualizer</title>
-<meta name="claude:search" content="An interactive algorithm visualizer for LeetCode-style interview patterns. Pick a pattern, step or play through it, and watch the drawing change beside TypeScript code whose running line is highlighted. Shows data structures, time and space complexity, and editable inputs, on a dark navy page. Similar to a data structures and algorithms animation or DSA study tool.">
+<title>Algo visualizer</title>
+<meta name="claude:search" content="An interactive visualizer for data structures, algorithms and LeetCode problems. Entries are split into topics, such as Dijkstra or hash tables, and LeetCode examples that use them. Pick one, step or play through it, and watch the drawing change beside TypeScript code whose running line is highlighted. Shows data structures, time and space complexity, and editable inputs, on a dark navy page. Similar to a data structures and algorithms animation or DSA study tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Mono:wght@400;500;600&family=Red+Hat+Text:wght@400;500;600&display=swap">
@@ -30,6 +30,20 @@ button{cursor:pointer}
 #side>b{font:800 19px/1.2 "Red Hat Display",sans-serif;display:block;padding:0 8px 12px}
 #q{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 #list h2{font-size:14px;color:var(--soft);padding:18px 8px 6px;display:flex;justify-content:space-between}
+#kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px}
+#kinds button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:none;font-size:14px;line-height:1.2}
+#kinds button small{display:block;font-size:13px;color:var(--soft)}
+#kinds [aria-pressed=true]{background:var(--ink);color:var(--night);border-color:var(--ink);font-weight:600}
+#kinds [aria-pressed=true] small{color:#3a4778}
+#list h3{font-size:13px;font-weight:500;color:var(--soft);margin:8px 8px 2px}
+#list a.example{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 8px;align-items:baseline}
+#list a.example i{font:600 13px/1.3 var(--mono);color:var(--cmp);text-align:right}
+#list a.example small{grid-column:2;color:var(--soft);font-size:13px}
+#list a[aria-current] :is(i,small){color:var(--night)!important}
+.tag{display:inline-block;border-radius:8px;padding:3px 10px;font-size:14px;font-weight:600;margin-bottom:8px}
+.tag.topic{background:var(--ink);color:var(--night)}
+.tag.example{border:2px solid var(--cmp);color:var(--cmp);padding:1px 9px}
+#why a{color:var(--cmp)}
 #list a{display:block;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.3}
 #list a:hover{background:var(--pane)}
 #list a[aria-current]{background:var(--on);color:var(--night);font-weight:600}
@@ -48,22 +62,25 @@ main{padding:20px clamp(16px,2.4vw,36px) 48px}
 @media(max-width:1120px){#app{display:block}#side{position:fixed;inset:0 auto 0 0;width:min(320px,88vw);z-index:9;transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s}#side.open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #0009}#menu,#shut{display:inline-block}#menu{margin-bottom:12px}#shut{width:100%;margin-bottom:10px}}
 </style>
 <div id="app">
-<nav id="side" aria-label="Patterns">
-  <b>LeetCode patterns</b>
+<nav id="side" aria-label="Topics and examples">
+  <b>Algo visualizer</b>
   <button id="shut" class="btn">Close list</button>
-  <input id="q" type="search" placeholder="Name, number, structure" aria-label="Search patterns" autocomplete="off">
+  <input id="q" type="search" placeholder="Name, number, structure" aria-label="Search topics and examples" autocomplete="off">
+  <div id="kinds" role="group" aria-label="Show">
+    <button data-k="" aria-pressed="true">All</button><button data-k="topic" aria-pressed="false">Topics</button><button data-k="example" aria-pressed="false">LeetCode</button>
+  </div>
   <div id="list"></div>
 </nav>
 <main>
-  <button id="menu" class="btn" aria-expanded="false">All patterns</button>
+  <button id="menu" class="btn" aria-expanded="false">All topics and examples</button>
   <header id="top">
-    <div><h1 id="name">Loading…</h1><p id="prob"></p></div>
+    <div><span id="tag" class="tag"></span><h1 id="name">Loading…</h1><p id="prob"></p></div>
     <div class="cost"><div>Time<b id="time"></b></div><div>Space<b id="space"></b></div></div>
   </header>
   <div id="dsl"></div>
 
 <style>
-#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:minmax(0,1fr);height:clamp(400px,calc(100dvh - 330px),720px);border-radius:14px 14px 0 0;overflow:hidden}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:minmax(0,1fr);height:clamp(400px,calc(100dvh - 366px),720px);border-radius:14px 14px 0 0;overflow:hidden}
 #see,#src,#viz,#code{min-height:0}
 #see{background:var(--pane);display:flex;flex-direction:column}
 #note{padding:14px 18px;min-height:78px;font-size:17px;line-height:1.45;border-bottom:1px solid var(--line)}
@@ -95,7 +112,7 @@ main{padding:20px clamp(16px,2.4vw,36px) 48px}
 .bar i,.bar u{display:block;border-radius:5px 5px 0 0;background:var(--cell)}
 .bar u{background:#4fa3e8;border-radius:0}
 .bar em{font:500 13px/1.6 var(--mono)}
-.on{--f:var(--on);--t:var(--night)}.cmp{--f:var(--cmp);--t:var(--night)}.win{--f:var(--win);--t:#fff}.ok{--f:var(--ok);--t:#fff}.bad{--f:var(--bad);--t:#fff}.dim{--f:#19244f;--t:#93a0d0}.wall{--f:#050918}.g0{--f:#b8478f;--t:#fff}.g1{--f:#1f7f86;--t:#fff}.g2{--f:#a85a1c;--t:#fff}.red{--f:#d9342b;--t:#fff}.black{--f:#03050d;--t:#fff}
+.on{--f:var(--on);--t:var(--night)}.cmp{--f:var(--cmp);--t:var(--night)}.win{--f:var(--win);--t:#fff}.ok{--f:var(--ok);--t:#fff}.bad{--f:var(--bad);--t:#fff}.dim{--f:#19244f;--t:#93a0d0}.wall{--f:#050918}.g0{--f:#b8478f;--t:#fff}.g1{--f:#1f7f86;--t:#fff}.g2{--f:#a85a1c;--t:#fff}.g3{--f:#6a54c9;--t:#fff}.red{--f:#d9342b;--t:#fff}.black{--f:#03050d;--t:#fff}
 .cell:is(.on,.cmp,.win,.ok,.bad,.dim,.wall,.g0,.g1,.g2),.chip:is(.on,.cmp,.win,.ok,.dim),.kv:is(.on,.cmp){background:var(--f);color:var(--t)}
 .bar:is(.on,.cmp,.win,.ok,.bad,.dim) i{background:var(--f)}
 .chips,.kvs{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -109,6 +126,10 @@ main{padding:20px clamp(16px,2.4vw,36px) 48px}
 .spans em{font:500 13px/1 var(--mono);white-space:nowrap}
 .grid .h{display:grid;place-items:center;font:500 13px/1.2 var(--mono);color:var(--soft);padding:2px 4px}
 .wide{overflow-x:auto}
+.buckets{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center}
+.buckets>b{font:600 14px/1 var(--mono);padding:8px 9px;border-radius:7px;background:var(--cell);text-align:center}
+.buckets>b.on{background:var(--on);color:var(--night)}
+.cell.none{background:none}
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg line,svg path{stroke:#7285cc;stroke-width:2;fill:none}
 svg marker path{fill:#c3cdf5;stroke:none}
@@ -147,7 +168,7 @@ svg .ptr{fill:var(--on);font-size:14px}
 #count{font:500 14px var(--mono);white-space:nowrap}
 #rate{height:44px;border-radius:10px;border:0;background:#2836a8;padding:0 8px}
 @media(max-width:860px){#stage{display:block;height:auto;border-radius:14px 14px 0 0}#viz{max-height:44dvh;min-height:190px}#code{max-height:36dvh}#play{position:sticky;bottom:0;z-index:3;gap:6px;padding:8px;border-radius:0 0 14px 14px}#ends{display:none!important}}
-@media(max-width:480px){#play #first{display:none!important}#count{font-size:13px}#seek{margin:0}#note{font-size:16px;min-height:98px}#code{font-size:13px}.ln>i{width:34px;padding-right:10px}}
+@media(max-width:480px){.grid{gap:2px;grid-template-columns:var(--h) repeat(var(--w),minmax(14px,46px))}#play #first{display:none!important}#count{font-size:13px}#seek{margin:0}#note{font-size:16px;min-height:98px}#code{font-size:13px}.ln>i{width:34px;padding-right:10px}}
 </style>
   <section id="stage" aria-label="Visualization and code">
     <div id="see">
@@ -195,11 +216,12 @@ svg .ptr{fill:var(--on);font-size:14px}
     <div><h2>Why it works</h2><p id="idea"></p></div>
     <div><h2>Reach for it when</h2><ul id="use"></ul></div>
     <div><h2>Complexity</h2><p id="cx"></p></div>
-    <div><h2>Without the pattern</h2><p id="naive"></p></div>
+    <div><h2>The simple way</h2><p id="naive"></p></div>
     <div><h2>Watch out</h2><p id="trap"></p></div>
-    <div><h2>Same pattern, other problems</h2><ul id="also"></ul></div>
+    <div><h2 id="alsoh">Practice</h2><ul id="also"></ul></div>
+    <div id="here"><h2 id="hereh"></h2><ul id="herel"></ul></div>
   </section>
-  <nav id="step" aria-label="Neighbouring patterns"></nav>
+  <nav id="step" aria-label="Neighbouring entries"></nav>
   <p id="tip">Keyboard: left and right arrows step, space plays and pauses.</p>
 </main>
 </div>
@@ -210,12 +232,17 @@ svg .ptr{fill:var(--on);font-size:14px}
 const $ = id => document.getElementById(id);
 const save = (k, v) => { try { localStorage.setItem('lcv-' + k, v); } catch { /* storage may be blocked */ } };
 const load = k => { try { return localStorage.getItem('lcv-' + k); } catch { return null; } };
-const SLUG = { 167: 'two-sum-ii-input-array-is-sorted', 208: 'implement-trie-prefix-tree', 236: 'lowest-common-ancestor-of-a-binary-tree', 34: 'find-first-and-last-position-of-element-in-sorted-array', 28: 'find-the-index-of-the-first-occurrence-in-a-string', 1334: 'find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance', 50: 'powx-n' };
+const SLUG = { 167: 'two-sum-ii-input-array-is-sorted', 236: 'lowest-common-ancestor-of-a-binary-tree', 34: 'find-first-and-last-position-of-element-in-sorted-array' };
+/* A topic is an algorithm, data structure or technique. An example is a LeetCode problem solved with one. */
+const num = a => a.lc.split(' ')[0], label = a => a.kind === 'topic' ? a.name : a.lc.slice(a.lc.indexOf(' ') + 1);
+const byNum = new Map(ALGOS.filter(a => a.kind === 'example').map(a => [num(a), a]));
+const byId = id => ALGOS.find(a => a.id === id), link = (a, t) => `<a href="#${a.id}">${esc(t || label(a))}</a>`;
+let kind = '';
 let algo, input, steps = [], result, at = 0, timer = 0;
 
 /* TypeScript colouring. Variables that hold a data structure get that structure's colour. */
 const KW = /^(?:function|const|let|return|if|else|for|while|of|in|new|class|private|public|constructor|break|continue|true|false|null|undefined|this|get)$/;
-const TY = /^(?:number|string|boolean|void|Map|Set|Record|Array|Math|Infinity|ListNode|TreeNode|AVLNode|RBNode|RedBlackTree|TrieNode|DNode|MinHeap|UnionFind|LRUCache|Trie|Heap|MedianFinder|Boolean)$/;
+const TY = /^(?:number|string|boolean|void|Map|Set|Record|Array|Math|Infinity|ListNode|TreeNode|AVLNode|RBNode|RedBlackTree|TrieNode|DNode|MinHeap|UnionFind|LRUCache|Trie|Heap|MedianFinder|Boolean|SkipNode|SkipList|Node24|Split|Entry|Slot|DynamicArray|SinglyLinkedList|CircularDeque|ChainedHashMap|ProbingHashMap|BloomFilter)$/;
 function paint(line, ds) {
   return line.replace(/(\/\/.*$)|('(?:[^'\\]|\\.)*')|(\d+)|([A-Za-z_]\w*)(?=(\()?)|([^\w'\/]+|.)/g, (m, c, s, n, w, call) => {
     if (c) return `<span class="c">${esc(m)}</span>`;
@@ -228,9 +255,18 @@ function paint(line, ds) {
 const text = v => typeof v === 'string' ? v : JSON.stringify(v);
 
 function menu() {
-  const q = $('q').value.trim().toLowerCase(), groups = new Map();
-  for (const a of ALGOS) if (!q || [a.name, a.lc, a.group, ...a.also, ...a.ds.flat()].join(' ').toLowerCase().includes(q)) groups.set(a.group, [...(groups.get(a.group) || []), a]);
-  $('list').innerHTML = [...groups].map(([g, as]) => `<h2>${esc(g)}<span>${as.length}</span></h2>` + as.map(a => `<a href="#${a.id}" ${a === algo ? 'aria-current="page"' : ''}>${esc(a.name)}</a>`).join('')).join('') || '<h2>No pattern matches</h2>';
+  const q = $('q').value.trim().toLowerCase(), groups = new Map(), n = { '': 0, topic: 0, example: 0 };
+  for (const a of ALGOS) {
+    if (q && ![a.name, a.lc, a.group, ...a.also, ...a.ds.flat()].join(' ').toLowerCase().includes(q)) continue;
+    n['']++; n[a.kind]++;
+    if (!kind || a.kind === kind) groups.set(a.group, [...(groups.get(a.group) || []), a]);
+  }
+  for (const b of $('kinds').children) { b.innerHTML = `${{ '': 'All', topic: 'Topics', example: 'LeetCode' }[b.dataset.k]}<small>${n[b.dataset.k]}</small>`; b.setAttribute('aria-pressed', b.dataset.k === kind); }
+  const item = a => `<a href="#${a.id}" class="${a.kind}" ${a === algo ? 'aria-current="page"' : ''}>${a.kind === 'example' ? `<i>${num(a)}</i><span>${esc(label(a))}</span><small>${esc(a.name)}</small>` : esc(a.name)}</a>`;
+  $('list').innerHTML = [...groups].map(([g, as]) => {
+    const part = (k, t) => { const x = as.filter(a => a.kind === k); return x.length ? (kind ? '' : `<h3>${t}</h3>`) + x.map(item).join('') : ''; };
+    return `<h2>${esc(g)}<span>${as.length}</span></h2>${part('topic', 'Topics')}${part('example', 'LeetCode examples')}`;
+  }).join('') || '<h2>Nothing matches</h2>';
 }
 function drawer(open) { $('side').classList.toggle('open', open); $('menu').setAttribute('aria-expanded', open); if (open) $('q').focus(); }
 
@@ -238,22 +274,27 @@ function open(id, keep) {
   stop();
   algo = ALGOS.find(a => a.id === id) || ALGOS.find(a => a.id === load('last')) || ALGOS.find(a => a.id === 'two-pointers');
   save('last', algo.id);
-  const [num, ...title] = algo.lc.split(' '), t = title.join(' ');
-  const slug = SLUG[num] || t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  $('name').textContent = algo.name;
-  $('prob').innerHTML = algo.lc === '-' ? `${esc(algo.group)}. No LeetCode problem asks for exactly this. Related ones are listed below.` : `${esc(algo.group)}. Example problem: <a href="https://leetcode.com/problems/${slug}/">${num}. ${esc(t)}</a>`;
+  const topic = algo.kind === 'topic', t = label(algo);
+  const slug = SLUG[num(algo)] || t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  $('tag').textContent = topic ? 'Topic' : 'LeetCode ' + num(algo); $('tag').className = 'tag ' + algo.kind;
+  $('name').textContent = t;
+  $('prob').innerHTML = topic ? (algo.group === t ? '' : esc(algo.group)) : `${esc(algo.group)}. Technique: ${esc(algo.name)}. <a href="https://leetcode.com/problems/${slug}/">Open on LeetCode</a>`;
   $('time').textContent = algo.time[0]; $('space').textContent = algo.space[0];
   $('dsl').innerHTML = algo.ds.length ? 'Data structures ' + algo.ds.map(([v, d], i) => `<span style="--c:var(--d${i % 4})">${esc(d)}${v.toLowerCase() === d.toLowerCase() || v === 'calls' || v === 'recency' ? '' : ` <code>${esc(v)}</code>`}</span>`).join('') : 'No extra data structure: only a few variables.';
   $('idea').textContent = algo.idea; $('naive').textContent = algo.naive; $('trap').textContent = algo.trap;
   $('use').innerHTML = algo.use.map(u => `<li>${esc(u)}</li>`).join('');
-  $('also').innerHTML = algo.also.map(u => `<li>${esc(u)}</li>`).join('');
+  $('alsoh').textContent = topic ? 'Practise it on LeetCode' : 'Similar LeetCode problems';
+  $('also').innerHTML = algo.also.map(u => { const on = byNum.get(u.split(' ')[0]); return `<li>${on && on !== algo ? link(on, u) + ' (on this site)' : esc(u)}</li>`; }).join('');
+  const near = topic ? ALGOS.filter(a => a.topics.includes(algo.id)) : algo.topics.map(byId);
+  $('here').hidden = !near.length; $('hereh').textContent = topic ? 'LeetCode examples that use it' : 'Topics it builds on';
+  $('herel').innerHTML = near.map(a => `<li>${link(a, topic ? a.lc : a.name)}${topic ? ': ' + esc(a.name) : ''}</li>`).join('');
   $('cx').innerHTML = `Time <b>${esc(algo.time[0])}</b>. ${esc(algo.time[1])}<br>Space <b>${esc(algo.space[0])}</b>. ${esc(algo.space[1])}`;
   const ds = Object.fromEntries(algo.ds.map(([v], i) => [v, i % 4]));
   $('lines').innerHTML = algo.code.split('\n').map((l, i) => `<button type="button" class="ln" data-l="${i + 1}" tabindex="-1"><i>${i + 1}</i><span>${paint(l, ds) || ' '}</span></button>`).join('');
   $('helper').hidden = !algo.uses.length; $('helper').open = false;
   if (algo.uses.length) { $('helper').firstElementChild.textContent = 'Helper code: ' + algo.uses.join(', '); $('helper').lastElementChild.innerHTML = algo.uses.map(u => HELPERS[u]).join('\n\n').split('\n').map(l => paint(l, {})).join('\n'); }
   const i = ALGOS.indexOf(algo), p = ALGOS[i - 1], n = ALGOS[i + 1];
-  $('step').innerHTML = (p ? `<a class="btn" href="#${p.id}">← ${esc(p.name)}</a>` : '<span></span>') + (n ? `<a class="btn" href="#${n.id}">${esc(n.name)} →</a>` : '');
+  $('step').innerHTML = (p ? `<a class="btn" href="#${p.id}">← ${esc(label(p))}</a>` : '<span></span>') + (n ? `<a class="btn" href="#${n.id}">${esc(label(n))} →</a>` : '');
   $('code').scrollTop = 0;
   menu(); drawer(false);
   form(keep || algo.examples[0]); run(keep || algo.examples[0]);
@@ -336,6 +377,7 @@ $('ends').onclick = () => { stop(); show(steps.length - 1, true); };
 $('seek').oninput = e => { stop(); show(+e.target.value, true); };
 $('rate').onchange = e => save('rate', e.target.value);
 $('q').oninput = menu;
+$('kinds').onclick = e => { const b = e.target.closest('button'); if (b) { kind = b.dataset.k; save('kind', kind); menu(); } };
 $('menu').onclick = () => drawer(true);
 $('shut').onclick = () => { drawer(false); $('menu').focus(); };
 $('list').onclick = e => { if (e.target.closest('a[aria-current]')) drawer(false); };
@@ -361,6 +403,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === ' ' && !e.target.closest('button:not(.ln),a')) { e.preventDefault(); toggle(); }
 });
 addEventListener('hashchange', () => { open(location.hash.slice(1)); scrollTo(0, 0); });
+if (['topic', 'example'].includes(load('kind'))) kind = load('kind');
 if (load('rate')) $('rate').value = load('rate');
 if (!$('rate').value) $('rate').value = '1';
 const start = d => { if (d && d.id && ALGOS.some(a => a.id === d.id)) { open(d.id, d.input); if (d.at) show(d.at, true); } else open(location.hash.slice(1)); };

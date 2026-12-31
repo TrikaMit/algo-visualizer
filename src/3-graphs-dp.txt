@@ -1,4 +1,5 @@
 === grid-dfs | Graphs | Flood fill (grid DFS) | 200 Number of Islands
+topics: graph-dfs
 naive: No shortcut exists: every cell must be read. The point is to read each only once.
 idea: A grid is a graph: cells are nodes and side-by-side cells are edges. Each time you find unvisited land, that is a new island; sink all of it so it is never counted again.
 use: Count or measure connected regions in a grid | "Connected" means up, down, left, right
@@ -40,6 +41,7 @@ function numIslands(board: number[][]): number {
   return islands;   //< ${islands} island(s).
 }
 === bfs-shortest-path | Graphs | BFS shortest path | 1926 Nearest Exit from Entrance in Maze
+topics: graph-bfs
 naive: DFS over all paths and keep the shortest: exponential.
 idea: BFS explores in rings: everything 1 step away, then 2 steps, and so on. So the first time it reaches a target, no shorter path exists.
 use: Fewest steps, and every step costs the same | Grids, word ladders, or states with moves between them
@@ -80,6 +82,7 @@ function nearestExit(maze: string[], start: number[]): number {
   return -1;   //< The queue is empty and no exit was reached.
 }
 === multi-source-bfs | Graphs | Multi-source BFS | 994 Rotting Oranges
+topics: graph-bfs
 naive: Run one BFS per rotten orange and take the minimum per cell: O((m · n)²).
 idea: Put every source in the queue at time 0. The waves spread together, and each cell is reached first by its nearest source.
 use: Distance to the nearest of many starting points | Something spreads one step per time unit
@@ -124,47 +127,49 @@ function orangesRotting(board: number[][]): number {
   }
   return fresh === 0 ? minutes : -1;   //< ${fresh === 0 ? `All rotten after ${minutes} minute(s).` : `${fresh} orange(s) could not be reached.`}
 }
-=== topological-sort | Graphs | Topological sort (Kahn) | 210 Course Schedule II
+=== topological-sort | Graphs | Topological sort (Kahn) | -
+kind: topic
 naive: Scan all courses again and again for one with no open prerequisites: O(n · (n + e)).
 idea: A node with no incoming edges can go first. Remove it, and its neighbours lose an incoming edge; some of them drop to zero and are ready next. If nodes remain but none is ready, there is a cycle.
 use: Order with dependencies: builds, courses, packages | Detect a cycle in a directed graph
 time: O(n + e) | Each node is queued once and each edge is removed once.
 space: O(n + e) | The adjacency list and the counts.
 ds: next Adjacency list; indegree Array; queue Queue
-trap: Get the edge direction right: [a, b] means b before a, so the edge goes b → a.
-also: 207 Course Schedule; 269 Alien Dictionary; 310 Minimum Height Trees; 2115 Find All Possible Recipes
-in: n=6; prerequisites=[[1,0],[2,0],[3,1],[3,2],[4,2],[5,3],[5,4]] => [0,1,2,3,4,5]
-in: n=4; prerequisites=[[1,0],[2,1],[3,2],[1,3]] => []
-check: n>=1&&n<=9&&prerequisites.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each pair is [course, prerequisite] below n'
-vars: -n -prerequisites course after indegree queue order
-view: graph('courses',n,prerequisites.map(([a,b])=>[b,a]),{dir:1,c:i=>i===course?'on':(order||[]).includes(i)?'ok':(queue||[]).slice(T.h||0).includes(i)?'cmp':'',ec:e=>(order||[]).includes(e[0])?(e[0]===course&&e[1]===after?'on':'gone'):'',s:i=>indegree?'in: '+indegree[i]:''}), items('queue',(queue||[]).slice(T.h||0)), items('order',order,{c:()=>'ok'})
-call: findOrder(n, prerequisites)
+trap: Check the input direction. In LeetCode 207 and 210, [a, b] means b comes before a, so the edge goes from b to a.
+also: 210 Course Schedule II; 207 Course Schedule; 269 Alien Dictionary; 310 Minimum Height Trees; 2115 Find All Possible Recipes
+in: n=6; edges=[[0,1],[0,2],[1,3],[2,3],[2,4],[3,5],[4,5]] => [0,1,2,3,4,5]
+in: n=4; edges=[[0,1],[1,2],[2,3],[3,1]] => null
+check: n>=1&&n<=9&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each edge is [from, to] with nodes below n'
+vars: -n -edges node after indegree queue order
+view: graph('graph',n,edges,{dir:1,c:i=>i===node?'on':(order||[]).includes(i)?'ok':(queue||[]).slice(T.h||0).includes(i)?'cmp':'',ec:e=>(order||[]).includes(e[0])?(e[0]===node&&e[1]===after?'on':'gone'):'',s:i=>indegree?'in: '+indegree[i]:''}), items('queue',(queue||[]).slice(T.h||0)), items('order',order,{c:()=>'ok'})
+call: topologicalSort(n, edges)
 code:
-function findOrder(n: number, prerequisites: number[][]): number[] {
+function topologicalSort(n: number, edges: number[][]): number[] | null {
   const next: number[][] = Array.from({ length: n }, () => []);
   const indegree: number[] = new Array(n).fill(0);
-  for (const [course, before] of prerequisites) {
-    next[before].push(course);
-    indegree[course]++;
+  for (const [from, to] of edges) {
+    next[from].push(to);
+    indegree[to]++;
   }   
   const queue: number[] = [];
   for (let i = 0; i < n; i++) {
     if (indegree[i] === 0) queue.push(i);
   }   
-  const order: number[] = [];   //@ Edges point from prerequisite to course. Courses with nothing before them start in the queue.
+  const order: number[] = [];   //@ indegree counts incoming edges. Nodes with none start in the queue.
   for (let head = 0; head < queue.length; head++) {
-    const course = queue[head];   //! T.h = head + 1;
-    order.push(course);   //@ Course ${course} has no open prerequisites. Take it.
-    for (const after of next[course]) {
-      indegree[after]--;   //@ Remove edge ${course} → ${after}. Course ${after} now waits for ${indegree[after]}.
+    const node = queue[head];   //! T.h = head + 1;
+    order.push(node);   //@ Nothing has to come before ${node} any more. Take it.
+    for (const after of next[node]) {
+      indegree[after]--;   //@ Remove edge ${node} → ${after}. Node ${after} now waits for ${indegree[after]}.
       if (indegree[after] === 0) {
-        queue.push(after);   //@ Course ${after} is ready. Queue it.
+        queue.push(after);   //@ Node ${after} is ready. Queue it.
       }
     }
   }
-  return order.length === n ? order : [];   //< ${order.length === n ? 'Every course is placed.' : `Only ${order.length} of ${n} could be placed. The rest wait on each other: a cycle.`}
+  return order.length === n ? order : null;   //< ${order.length === n ? 'Every node is placed.' : `Only ${order.length} of ${n} could be placed. The rest wait on each other: a cycle.`}
 }
-=== dfs-cycle | Graphs | Cycle detection with three states | 207 Course Schedule
+=== dfs-cycle | Graphs | Cycle detection (three colours) | -
+kind: topic
 naive: Start a DFS from every node and look for a way back to it: O(n · (n + e)).
 idea: Colour each node: unvisited, on the current path, or finished. Meeting a node on the current path means the path loops. Meeting a finished node is harmless, since everything below it was already checked.
 use: Cycles in a directed graph | Deadlocks or circular imports
@@ -172,30 +177,30 @@ time: O(n + e) | Each node is explored once and each edge is followed once.
 space: O(n + e) | The adjacency list plus the call stack.
 ds: state Array; next Adjacency list; call stack = Call stack
 trap: Two states are not enough for a directed graph: two paths may meet at the same node without any cycle.
-also: 802 Find Eventual Safe States; 210 Course Schedule II; 785 Is Graph Bipartite?
-in: n=5; prerequisites=[[1,0],[2,0],[3,1],[3,2],[4,3],[1,4]] => false
-in: n=4; prerequisites=[[1,0],[2,0],[3,1],[3,2]] => true
-check: n>=1&&n<=9&&prerequisites.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each pair is [course, prerequisite] below n'
-vars: -n -prerequisites node after state
-view: graph('courses',n,prerequisites.map(([a,b])=>[b,a]),{dir:1,c:i=>i===T.bad?'bad':i===node?'on':state&&state[i]===1?'win':state&&state[i]===2?'ok':'',ec:e=>e[0]===node&&e[1]===after?'on':'',s:i=>state?['new','on path','done'][state[i]]:''}), stack(T0(T))
+also: 207 Course Schedule; 802 Find Eventual Safe States; 210 Course Schedule II; 785 Is Graph Bipartite?
+in: n=5; edges=[[0,1],[0,2],[1,3],[2,3],[3,4],[4,1]] => true
+in: n=4; edges=[[0,1],[0,2],[1,3],[2,3]] => false
+check: n>=1&&n<=9&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each edge is [from, to] with nodes below n'
+vars: -n -edges node after state
+view: graph('graph',n,edges,{dir:1,c:i=>i===T.bad?'bad':i===node?'on':state&&state[i]===1?'win':state&&state[i]===2?'ok':'',ec:e=>e[0]===node&&e[1]===after?'on':'',s:i=>state?['new','on path','done'][state[i]]:''}), stack(T0(T))
 setup: T.c = {};
-call: canFinish(n, prerequisites)
+call: hasCycle(n, edges)
 code:
-function canFinish(n: number, prerequisites: number[][]): boolean {
+function hasCycle(n: number, edges: number[][]): boolean {
   const next: number[][] = Array.from({ length: n }, () => []);
-  for (const [course, before] of prerequisites) next[before].push(course);
+  for (const [from, to] of edges) next[from].push(to);
   // 0 = unvisited, 1 = on the current path, 2 = finished
   const state: number[] = new Array(n).fill(0);   //@ Every node starts unvisited.
 
-  function hasCycle(node: number): boolean {
-    //! enter(T.c, 'hasCycle(' + node + ')');
+  function leadsToCycle(node: number): boolean {
+    //! enter(T.c, 'leadsToCycle(' + node + ')');
     state[node] = 1;   //@ Node ${node} joins the current path.
     for (const after of next[node]) {
       if (state[after] === 1) {
         //! T.bad = after;
         return true;   //< ${node} → ${after}, but ${after} is already on the current path. That is a cycle.
       }
-      if (state[after] === 0 && hasCycle(after)) return true;
+      if (state[after] === 0 && leadsToCycle(after)) return true;
       //! if (state[after] === 2) T.x = 1;
     }
     state[node] = 2;   //@ Everything reachable from ${node} is checked. Mark it finished. //! leave(T.c);
@@ -203,13 +208,14 @@ function canFinish(n: number, prerequisites: number[][]): boolean {
   }
 
   for (let i = 0; i < n; i++) {
-    if (state[i] === 0 && hasCycle(i)) {
-      return false;   //< A cycle exists, so the courses cannot all be taken.
+    if (state[i] === 0 && leadsToCycle(i)) {
+      return true;   //< A cycle exists.
     }
   }
-  return true;   //< No cycle anywhere.
+  return false;   //< No cycle anywhere.
 }
-=== union-find | Graphs | Union-Find (disjoint sets) | 684 Redundant Connection
+=== union-find | Graphs | Union-Find (disjoint sets) | -
+kind: topic
 naive: Before adding each edge, run a DFS to see if its ends are already connected: O(n²).
 idea: Each group is a tree and its root is the group's name. Two nodes are connected exactly when they have the same root. Joining two groups changes one pointer.
 use: Connections are added over time | Count components, or find the edge that closes a cycle in an undirected graph
@@ -217,19 +223,19 @@ time: O(n · α(n)) | α(n) is below 5 for any realistic n, so each find is clos
 space: O(n) | Two arrays.
 ds: parent Disjoint sets (array)
 trap: Compare roots, not parents. Two nodes in the same group can have different parents.
-also: 547 Number of Provinces; 323 Number of Connected Components; 721 Accounts Merge; 1319 Make Network Connected
-in: edges=[[0,1],[2,3],[1,2],[4,5],[0,3],[3,4]] => [0,3]
-in: edges=[[0,1],[0,2],[1,2]] => [1,2]
-check: edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<9)) || 'Each edge is [a, b] with nodes numbered 0 to 8'
-vars: -edges a b rootA rootB x parent size
-view: graph('graph',T.n,edges,{c:i=>i===a||i===b||i===x?'on':parent&&T.root?'g'+(T.root(i)%3):'',ec:(e,i)=>i===T.i?(T.bad?'bad':'on'):i<T.i?'ok':'ghost',note:'colour = root of the group'}), row('parent',parent,{c:i=>i===x||i===a||i===b?'on':parent[i]===i?'ok':''}), row('size',size)
-setup: T.n = Math.max(...edges.flat()) + 1; T.i = -1;
-call: findRedundantConnection(edges)
+also: 684 Redundant Connection; 547 Number of Provinces; 323 Number of Connected Components; 721 Accounts Merge; 1319 Make Network Connected
+in: n=7; edges=[[0,1],[2,3],[1,2],[4,5],[0,3],[3,4]] => 2
+in: n=4; edges=[[0,1],[2,3]] => 2
+check: n>=1&&n<=9&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each edge is [a, b] with nodes below n'
+vars: -n -edges a b rootA rootB x groups parent size
+view: graph('graph',n,edges,{c:i=>i===a||i===b||i===x?'on':T.root?groupColour(T,n,T.root)(i):'',ec:(e,i)=>i===T.i?(T.bad?'bad':'on'):T.skip.includes(i)?'gone':i<T.i?'ok':'ghost',note:'colour = root of the group'}), row('parent',parent,{c:i=>i===x||i===a||i===b?'on':parent[i]===i?'ok':''}), row('size',size)
+setup: T.i = -1; T.skip = [];
+call: countGroups(n, edges)
 code:
-function findRedundantConnection(edges: number[][]): number[] {
-  const n = Math.max(...edges.flat()) + 1;
+function countGroups(n: number, edges: number[][]): number {
   const parent = Array.from({ length: n }, (_, i) => i);
-  const size: number[] = new Array(n).fill(1);   //! T.root = i => { while (parent[i] !== i) i = parent[i]; return i; };   //@ Each node is its own root: ${n} separate groups.
+  const size: number[] = new Array(n).fill(1);
+  let groups = n;   //! T.root = i => { while (parent[i] !== i) i = parent[i]; return i; };   //@ Each node is its own root: ${n} separate groups.
 
   function find(x: number): number {
     while (parent[x] !== x) {
@@ -239,20 +245,21 @@ function findRedundantConnection(edges: number[][]): number[] {
     return x;
   }
 
-  for (const [a, b] of edges) {   //! T.i++;   //@ Next edge: ${a} – ${b}.
+  for (const [a, b] of edges) {   //! T.i++; T.bad = 0;   //@ Next edge: ${a} – ${b}.
     let rootA = find(a);
     let rootB = find(b);   //@ The root of ${a} is ${rootA}. The root of ${b} is ${rootB}.
-    if (rootA === rootB) {
-      //! T.bad = 1;
-      return [a, b];   //< Same root: ${a} and ${b} are already connected. This edge closes a cycle.
+    if (rootA === rootB) {   //! T.bad = 1; T.skip.push(T.i);   //@ Same root: ${a} and ${b} are already connected. In an undirected graph, this edge closes a cycle.
+      continue;
     }
     if (size[rootA] < size[rootB]) [rootA, rootB] = [rootB, rootA];
     parent[rootB] = rootA;
-    size[rootA] += size[rootB];   //@ Different groups. Attach the smaller root ${rootB} under ${rootA}. The group has ${size[rootA]} nodes.
+    size[rootA] += size[rootB];
+    groups--;   //@ Different groups. Attach the smaller root ${rootB} under ${rootA}. That group has ${size[rootA]} nodes; ${groups} group(s) in total.
   }
-  return [];   //< No edge closes a cycle.
+  return groups;   //< ${groups} group(s) are left.
 }
-=== dijkstra | Graphs | Dijkstra's algorithm | 743 Network Delay Time
+=== dijkstra | Graphs | Dijkstra's algorithm | -
+kind: topic
 naive: Try all paths: exponential. Bellman-Ford works in O(V · E).
 idea: Always settle the closest unsettled node. With no negative edges, any other route to it would pass through something farther away, so its distance is final.
 use: Shortest path with different non-negative weights | "Cheapest", "minimum effort" or "highest probability"
@@ -260,24 +267,23 @@ time: O(E log E) | Each edge may push one heap entry. Often written O((V + E) lo
 space: O(V + E) | The adjacency list, the distances and the heap.
 ds: heap Min-heap; dist Array; next Adjacency list
 trap: Skip outdated heap entries (d > dist[node]). Negative edges break the argument; use Bellman-Ford.
-also: 1631 Path With Minimum Effort; 1514 Path with Maximum Probability; 778 Swim in Rising Water; 787 Cheapest Flights
-in: times=[[0,1,4],[0,2,1],[2,1,2],[1,3,1],[2,3,5],[3,4,3]]; n=5; k=0 => 7
-in: times=[[0,1,1]]; n=3; k=0 => -1
-check: n<=9&&k>=0&&k<n&&times.every(e=>e.length===3&&Math.min(...e)>=0&&e[0]<n&&e[1]<n) || 'Each edge is [from, to, weight ≥ 0] with nodes below n'
-vars: -times -n -k d node to weight heap dist
-view: graph('network',n,times,{dir:1,c:i=>i===node?'on':T.done.has(i)?'ok':'',ec:e=>e[0]===node&&e[1]===to?'on':'',s:i=>dist?'d='+fmt(dist[i]):''}), heapTree('heap',heap&&heap.items,{t:x=>x[0],c:i=>i?'':'cmp'}), items('heap entries',heap&&heap.items,{t:x=>`node ${x[1]} at ${x[0]}`,note:'node and its distance'}), row('dist',dist)
+also: 743 Network Delay Time; 1631 Path With Minimum Effort; 1514 Path with Maximum Probability; 778 Swim in Rising Water; 787 Cheapest Flights
+in: n=5; edges=[[0,1,4],[0,2,1],[2,1,2],[1,3,1],[2,3,5],[3,4,3]]; source=0 => [0,3,1,4,7]
+in: n=3; edges=[[0,1,1]]; source=0 => [0,1,null]
+check: n>=1&&n<=9&&source>=0&&source<n&&edges.every(e=>e.length===3&&Math.min(...e)>=0&&e[0]<n&&e[1]<n) || 'Each edge is [from, to, weight ≥ 0] with nodes below n'
+vars: -n -edges -source d node to weight heap dist
+view: graph('graph',n,edges,{dir:1,c:i=>i===node?'on':T.done.has(i)?'ok':'',ec:e=>e[0]===node&&e[1]===to?'on':'',s:i=>dist?'d='+fmt(dist[i]):''}), heapTree('heap',heap&&heap.items,{t:x=>x[0],c:i=>i?'':'cmp'}), items('heap entries',heap&&heap.items,{t:x=>`node ${x[1]} at ${x[0]}`,note:'node and its distance'}), row('dist',dist)
 setup: T.done = new Set();
 helpers: MinHeap
-call: networkDelayTime(times, n, k)
+call: dijkstra(n, edges, source)
 code:
-// Nodes are 0..n-1 here. LeetCode numbers them 1..n.
-function networkDelayTime(times: number[][], n: number, k: number): number {
+function dijkstra(n: number, edges: number[][], source: number): number[] {
   const next: [number, number][][] = Array.from({ length: n }, () => []);
-  for (const [from, to, weight] of times) next[from].push([to, weight]);
+  for (const [from, to, weight] of edges) next[from].push([to, weight]);
   const dist: number[] = new Array(n).fill(Infinity);
-  dist[k] = 0;
+  dist[source] = 0;
   const heap = new MinHeap<[number, number]>((a, b) => a[0] < b[0]);
-  heap.push([0, k]);   //@ Node ${k} is at distance 0. All others are unknown, so ∞.
+  heap.push([0, source]);   //@ Node ${source} is at distance 0. All others are unknown, so ∞.
   while (heap.size > 0) {
     const [d, node] = heap.pop();
     if (d > dist[node]) continue;   //< Pop node ${node} at distance ${d}. ${d > dist[node] ? `Outdated: we already know ${dist[node]}. Skip it.` : 'This is the closest unsettled node.'}
@@ -290,10 +296,10 @@ function networkDelayTime(times: number[][], n: number, k: number): number {
       }
     }
   }
-  const last = Math.max(...dist);
-  return last === Infinity ? -1 : last;   //< ${last === Infinity ? 'Some node was never reached.' : `The farthest node is reached at time ${last}.`}
+  return dist;   //< The heap is empty. ${dist.includes(Infinity) ? 'Nodes still at ∞ cannot be reached.' : 'Every distance is final.'}
 }
 === a-star | Graphs | A* search | -
+kind: topic
 naive: BFS or Dijkstra. Both spread evenly in every direction, even away from the goal.
 idea: Dijkstra orders nodes by g, the cost so far. A* orders them by f = g + h, where h estimates the cost still to go. Nodes that lead toward the goal are taken first, so far fewer are explored. If h never overestimates, the first time the goal is taken its cost is the shortest.
 use: One start and one known goal, with a good distance estimate | Grids, maps, sliding puzzles
@@ -343,7 +349,8 @@ function aStar(maze: string[], start: number[], goal: number[]): number {
   }
   return -1;   //< The heap is empty and the goal was never reached.
 }
-=== bellman-ford | Graphs | Bellman-Ford | 787 Cheapest Flights Within K Stops
+=== bellman-ford | Graphs | Bellman-Ford with an edge limit | 787 Cheapest Flights Within K Stops
+topics: bellman-ford-full
 naive: DFS over every route with at most k stops: exponential in k.
 idea: After round i, dist holds the cheapest cost using at most i edges. One more pass over all edges allows one more edge. Stopping after k + 1 rounds enforces the stop limit.
 use: Negative edge weights | A limit on the number of edges
@@ -375,7 +382,8 @@ function findCheapestPrice(
   }
   return dist[dst] === Infinity ? -1 : dist[dst];   //< ${dist[dst] === Infinity ? 'No route within the limit.' : `The cheapest price is ${dist[dst]}.`}
 }
-=== kruskal | Graphs | Minimum spanning tree (Kruskal) | 1135 Connecting Cities With Minimum Cost
+=== kruskal | Graphs | Minimum spanning tree (Kruskal) | -
+kind: topic
 naive: Try every set of n − 1 edges: exponential.
 idea: Take edges from cheapest to most expensive and keep each one that joins two separate groups. The cheapest edge between two groups is always safe to take.
 use: Connect everything at the lowest total cost | Edges can be sorted once up front
@@ -383,31 +391,32 @@ time: O(E log E) | Sorting the edges dominates.
 space: O(V) | The disjoint sets.
 ds: groups Disjoint sets
 trap: Stop at n − 1 edges. If the edges run out first, the graph is not connected.
-also: 1584 Min Cost to Connect All Points; 1168 Optimize Water Distribution; 1489 Critical and Pseudo-Critical Edges
+also: 1135 Connecting Cities With Minimum Cost; 1584 Min Cost to Connect All Points; 1168 Optimize Water Distribution; 1489 Critical and Pseudo-Critical Edges
 in: n=5; edges=[[0,1,4],[0,2,1],[1,2,2],[1,3,5],[2,3,8],[3,4,3]] => 11
-in: n=4; edges=[[0,1,3],[2,3,4]] => -1
+in: n=4; edges=[[0,1,3],[2,3,4]] => null
 check: n>=1&&n<=9&&edges.every(e=>e.length===3&&Math.min(e[0],e[1])>=0&&e[0]<n&&e[1]<n) || 'Each edge is [a, b, cost] with nodes below n'
 vars: -n -edges a b cost total used
-view: graph('cities',n,edges,{c:i=>i===a||i===b?'on':T.g?'g'+T.g.find(i)%3:'',ec:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'gone':'ghost',note:'colour = connected group'}), items('edges by cost',edges,{t:e=>`${e[0]}–${e[1]}: ${e[2]}`,c:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'dim':''})
+view: graph('graph',n,edges,{c:i=>i===a||i===b?'on':T.g?groupColour(T,n,k=>T.g.find(k))(i):'',ec:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'gone':'ghost',note:'colour = connected group'}), items('edges by cost',edges,{t:e=>`${e[0]}–${e[1]}: ${e[2]}`,c:(e,i)=>i===T.i?'on':T.k[i]===1?'ok':T.k[i]===0?'dim':''})
 setup: T.k = {}; T.i = -1;
 helpers: UnionFind
-call: minimumCost(n, edges)
+call: kruskal(n, edges)
 code:
-function minimumCost(n: number, edges: number[][]): number {
+function kruskal(n: number, edges: number[][]): number | null {
   edges.sort((x, y) => x[2] - y[2]);   //@ Sort edges by cost.
   const groups = new UnionFind(n);   //! T.g = groups;
   let total = 0;
   let used = 0;
-  for (const [a, b, cost] of edges) {   //! T.i++;   //@ Cheapest remaining edge: ${a} – ${b}, cost ${cost}.
+  for (const [a, b, cost] of edges) {   //! T.i++;   //@ Cheapest edge left: ${a} – ${b}, cost ${cost}.
     if (groups.union(a, b)) {
       total += cost;
       used++;   //! T.k[T.i] = 1;   //@ It joins two groups. Keep it. Total: ${total}.
     } else {   //! T.k[T.i] = 0;   //@ ${a} and ${b} are already connected. Skip it.
     }
   }
-  return used === n - 1 ? total : -1;   //< ${used === n - 1 ? `${used} edges connect all ${n} cities for ${total}.` : `Only ${used} edges could be used, so some city is cut off.`}
+  return used === n - 1 ? total : null;   //< ${used === n - 1 ? `${used} edges connect all ${n} nodes for ${total}.` : `Only ${used} edges could be used, so some node is cut off.`}
 }
-=== floyd-warshall | Graphs | Floyd-Warshall | 1334 Find the City
+=== floyd-warshall | Graphs | Floyd-Warshall | -
+kind: topic
 naive: Run Dijkstra from every node: O(V · E log E). Better on sparse graphs, but longer to write.
 idea: Allow intermediate stops one node at a time. When node k becomes available, the best i → j path is either the old one or i → k → j.
 use: Shortest paths between all pairs | Small, dense graphs (n up to about 400)
@@ -415,7 +424,7 @@ time: O(V³) | Three nested loops.
 space: O(V²) | The distance table.
 ds: dist Matrix
 trap: The intermediate node k must be the outer loop. Another loop order gives wrong results.
-also: 1462 Course Schedule IV; 399 Evaluate Division; 2976 Minimum Cost to Convert String I
+also: 1334 Find the City; 1462 Course Schedule IV; 399 Evaluate Division; 2976 Minimum Cost to Convert String I
 in: n=4; edges=[[0,1,3],[1,2,1],[2,3,1],[1,3,4]] => [[0,3,4,5],[3,0,1,2],[4,1,0,1],[5,2,1,0]]
 check: n>=1&&n<=5&&edges.every(e=>e.length===3&&Math.min(...e)>=0&&e[0]<n&&e[1]<n) || 'n up to 5; each edge is [a, b, weight]'
 vars: -n -edges k i j dist
@@ -601,6 +610,7 @@ function solveNQueens(n: number): number[][] {
   return out;   //< ${out.length} solution(s).
 }
 === word-search | Backtracking | Path search in a grid | 79 Word Search
+topics: graph-dfs
 naive: List every path of the word's length, then compare: no early exit.
 idea: Match one letter per step and stop at the first mismatch. Blank out the cell while it is on the path, and restore it on the way back so other paths can use it.
 use: A path in a grid where cells cannot be reused | You need to try, fail and restore
@@ -699,6 +709,7 @@ function rob(nums: number[]): number {
   return dp[nums.length - 1];   //< The best total is ${dp[nums.length - 1]}.
 }
 === unbounded-knapsack | Dynamic programming | Unbounded knapsack | 322 Coin Change
+topics: knapsack
 naive: Try every coin at every step: exponential. Taking the largest coin first is wrong: for 6 with coins 1, 3, 4 it gives 4+1+1 instead of 3+3.
 idea: The last coin used was one of the coins. So the best for amount a is 1 + the best for a − coin, over all coins. Fill amounts from small to large and every needed value is ready.
 use: Reach a total with items you can reuse | Minimum count or number of ways
@@ -726,7 +737,8 @@ function coinChange(coins: number[], amount: number): number {
   }
   return dp[amount] === Infinity ? -1 : dp[amount];   //< ${dp[amount] === Infinity ? 'This amount cannot be made.' : `The minimum is ${dp[amount]} coin(s).`}
 }
-=== zero-one-knapsack | Dynamic programming | 0/1 knapsack | 416 Partition Equal Subset Sum
+=== zero-one-knapsack | Dynamic programming | 0/1 knapsack as reachable sums | 416 Partition Equal Subset Sum
+topics: knapsack
 naive: Try every subset: O(2ⁿ).
 idea: Two equal halves exist exactly when some subset reaches half the total. Track which sums are reachable. Each number can be used once: a sum s becomes reachable if s − num already was.
 use: Pick each item at most once under a capacity | Can a subset reach exactly this total?
@@ -790,7 +802,8 @@ function minPathSum(board: number[][]): number {
   }
   return dp[board.length - 1][board[0].length - 1];   //< The cheapest path costs ${dp[board.length - 1][board[0].length - 1]}.
 }
-=== longest-common-subsequence | Dynamic programming | Two-sequence DP | 1143 Longest Common Subsequence
+=== longest-common-subsequence | Dynamic programming | Longest common subsequence | -
+kind: topic
 naive: Try every subsequence of one string: O(2ⁿ · m).
 idea: Compare the last characters of two prefixes. If they match, use both and add 1. If not, one of them is useless here, so drop one or the other and keep the better result.
 use: Compare or align two sequences | An answer for prefixes (i, j) builds from smaller prefixes
@@ -798,7 +811,7 @@ time: O(m · n) | One cell per pair of prefixes.
 space: O(m · n) | The table. Two rows are enough if you only need the length.
 ds: dp Matrix
 trap: dp[i][j] covers the first i and first j characters, so the characters to compare are a[i − 1] and b[j − 1].
-also: 583 Delete Operation for Two Strings; 1035 Uncrossed Lines; 718 Maximum Length of Repeated Subarray; 97 Interleaving String
+also: 1143 Longest Common Subsequence; 583 Delete Operation for Two Strings; 1035 Uncrossed Lines; 718 Maximum Length of Repeated Subarray; 97 Interleaving String
 in: a="abcde"; b="ace" => 3
 in: a="abc"; b="def" => 0
 check: a.length<=8&&b.length<=8 || 'Up to 8 characters each'
@@ -821,6 +834,7 @@ function longestCommonSubsequence(a: string, b: string): number {
   return dp[a.length][b.length];   //< The longest common subsequence has length ${dp[a.length][b.length]}.
 }
 === edit-distance | Dynamic programming | Edit distance | 72 Edit Distance
+topics: longest-common-subsequence
 naive: Try insert, delete and replace at every position: O(3^(m+n)).
 idea: If the last characters match, they cost nothing. Otherwise pay 1 and take the cheapest of three smaller problems: delete from a, insert into a, or replace.
 use: Cheapest way to turn one sequence into another | Fuzzy matching, diffs, spelling
@@ -882,6 +896,7 @@ function lengthOfLIS(nums: number[]): number {
   return Math.max(...dp);   //< The longest increasing subsequence has length ${Math.max(...dp)}.
 }
 === patience-lis | Dynamic programming | LIS with binary search | 300 Longest Increasing Subsequence
+topics: binary-search
 naive: The O(n²) DP in the previous entry.
 idea: Keep tails, where tails[k] is the smallest possible last value of an increasing subsequence of length k + 1. Smaller tails are easier to extend. tails is always sorted, so binary search finds which one to improve.
 use: The O(n²) version is too slow | Longest chain after sorting by one dimension

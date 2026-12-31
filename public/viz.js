@@ -214,11 +214,45 @@ function trace(a, input) {
   const $ = (line, note, get) => {
     if (steps.length >= MAX_STEPS) throw new RangeError('too many steps');
     const v = {};
-    for (const k in get) try { v[k] = get[k](); if (v[k] === globalThis || (v[k] && typeof v[k] === 'object' && v[k] === globalThis[k])) v[k] = undefined; } catch { /* not in scope on this line */ }
+    for (const k in get) try { v[k] = get[k](); if (v[k] === globalThis || typeof v[k] === 'function' || (v[k] && typeof v[k] === 'object' && v[k] === globalThis[k])) v[k] = undefined; } catch { /* not in scope on this line */ }
     const vars = a.show.filter(k => v[k] !== undefined && (v[k] === null || typeof v[k] !== 'object' || isNode(v[k]))).map(k => [k, fmt(v[k])]);
     note = note.replace(/(\d+)((?: [A-Za-z][A-Za-z-]*)+)\(s\)/g, (m, n, w) => n + w + (n === '1' ? '' : 's')).replace(/(^|[\s(\[,])-(?=\d)/g, '$1−');
     steps.push({ line, note, vars, html: a.view(v, T).filter(Boolean).join('') });
   };
   const result = a.run(JSON.parse(JSON.stringify(input)), $, T);
   return { steps, result };
+}
+
+/* Classes driven by a list of operations such as "put 3 30" */
+const opsOk = (ops, re) => ops.length > 0 && ops.every(o => re.test(o));
+const runOps = (o, ops, T) => ops.map((s, i) => { T.i = i; const [n, ...a] = s.split(' '); return o[n](...a.map(x => isNaN(x) ? x : +x)) ?? null; });
+const opsRow = (ops, T) => items('operations', ops, { c: (v, i) => i === T.i ? 'on' : i < T.i ? 'dim' : '' });
+/* Hash table with a chain at each index */
+function chainTable(name, table, o = {}) {
+  return panel(name, `<div class="buckets">${table.map((e, i) => { let s = ''; for (let n = 0; e && n < 20; e = e.next, n++) s += `<span class="chip ${e === o.e ? 'on' : ''}">${e.key}: ${e.value}</span>`; return `<b class="${i === o.i ? 'on' : ''}">${i}</b><div class="chips">${s || '<small>empty</small>'}</div>`; }).join('')}</div>`, o.note);
+}
+/* (2,4) tree as a general tree */
+const tree24 = n => ({ label: n.values.join(' | ') || 'empty', n, kids: n.children.map(tree24) });
+/* Skip list as rows, top level first, lined up by the values on level 0 */
+function skipRows(head) {
+  const rows = []; let base = head; while (base.down) base = base.down;
+  const cols = []; for (let n = base; n; n = n.right) cols.push(n.val);
+  for (let h = head; h; h = h.down) { const at = new Map(); for (let n = h; n; n = n.right) at.set(n.val, n); rows.push(cols.map(v => at.get(v) || null)); }
+  return rows;
+}
+/* A pattern lined up under a text. i = offset, j = index being compared */
+function align(text, pattern, i, j, o = {}) {
+  const w = text.length, s = i || 0;
+  return grid('alignment', [[...text], Array.from({ length: w }, (_, c) => pattern[c - s] ?? '')], {
+    ch: String, t: v => v, note: 'text above, pattern below',
+    c: (r, c) => c < s || c >= s + pattern.length ? (r ? 'none' : c < s ? 'dim' : '') : i === undefined ? '' : j === undefined ? (o.all ? 'cmp' : 'win') : c - s === j ? (text[c] === pattern[j] ? 'on' : 'bad') : c - s > j ? 'ok' : 'win',
+  });
+}
+/* One colour per connected group. A group keeps its colour while it grows; single nodes stay plain */
+function groupColour(T, n, rootOf) {
+  const size = {}, used = T.colours = T.colours || {};
+  for (let i = 0; i < n; i++) { const r = rootOf(i); size[r] = (size[r] || 0) + 1; }
+  for (const r in used) if (!(size[r] > 1)) delete used[r];
+  for (const r in size) if (size[r] > 1 && !(r in used)) { let c = 0; while (Object.values(used).includes(c)) c++; used[r] = c; }
+  return i => rootOf(i) in used ? 'g' + used[rootOf(i)] : '';
 }
