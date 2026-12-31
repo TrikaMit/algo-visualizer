@@ -1,4 +1,4 @@
-=== matching-stack | Stack | Matching pairs | 20 Valid Parentheses
+=== matching-stack | Stacks and queues | Matching pairs | 20 Valid Parentheses
 naive: Repeatedly delete "()", "[]" and "{}" until nothing changes: O(n²).
 idea: The most recent opener must be closed first. Last in, first out is exactly a stack.
 use: Nested structure: brackets, tags, paths, expressions | The newest unfinished item must be handled first
@@ -30,7 +30,7 @@ function isValid(s: string): boolean {
   }
   return stack.length === 0;   //< ${stack.length === 0 ? 'Every opener was closed.' : `${stack.length} opener(s) never closed.`}
 }
-=== monotonic-stack | Stack | Monotonic stack | 739 Daily Temperatures
+=== monotonic-stack | Stacks and queues | Monotonic stack | 739 Daily Temperatures
 naive: For each day, scan forward to a warmer one: O(n²).
 idea: Keep days still waiting for a warmer day. Their temperatures only decrease from bottom to top, so a warm day resolves waiting days from the top until it meets a hotter one.
 use: Next or previous greater or smaller element | How far each element extends before something blocks it
@@ -60,7 +60,7 @@ function dailyTemperatures(temps: number[]): number[] {
   }
   return out;   //< Days still on the stack never see a warmer day, so they stay 0.
 }
-=== largest-rectangle | Stack | Stack of boundaries | 84 Largest Rectangle in Histogram
+=== largest-rectangle | Stacks and queues | Stack of boundaries | 84 Largest Rectangle in Histogram
 naive: For each bar, extend left and right until a shorter bar: O(n²).
 idea: A rectangle as tall as bar h ends at the first shorter bar on each side. Keep an increasing stack. When a shorter bar arrives, it is the right boundary for the bar on top, and the bar beneath it is the left boundary.
 use: Largest area or span limited by a minimum | You need both the previous and the next smaller element
@@ -93,7 +93,8 @@ function largestRectangleArea(heights: number[]): number {
   }
   return best;   //< The largest rectangle has area ${best}.
 }
-=== reverse-list | Linked list | Reverse the pointers | 206 Reverse Linked List
+=== reverse-list | Linked lists | Reverse the pointers | 206 Reverse Linked List
+topics: linked-list
 naive: Copy the values into an array and rebuild: O(n) space.
 idea: Walk once and point each node at the one behind it. Save the next node first, because redirecting curr.next cuts the only path forward.
 use: Reverse all or part of a list | Compare a list's two halves
@@ -120,7 +121,8 @@ function reverseList(head: ListNode | null): ListNode | null {
   }
   return prev;   //< curr ran off the end, so prev is the new head.
 }
-=== fast-slow | Linked list | Fast and slow pointers | 142 Linked List Cycle II
+=== fast-slow | Linked lists | Floyd's cycle detection (fast and slow) | -
+kind: topic
 naive: Store visited nodes in a set: O(n) space.
 idea: fast moves two nodes per step and slow one. In a loop the gap closes by one each step, so they must meet. From the meeting point, a pointer from the head and one from there, both at speed one, meet at the loop's entrance.
 use: Cycle detection with O(1) space | The middle of a list, or the k-th from the end | A sequence that must repeat (Happy Number)
@@ -128,7 +130,7 @@ time: O(n) | slow makes at most one trip around before they meet.
 space: O(1) | Two pointers.
 ds: head Linked list
 trap: Check fast and fast.next before moving two steps. Compare nodes, not values.
-also: 141 Linked List Cycle; 876 Middle of the Linked List; 287 Find the Duplicate Number; 202 Happy Number; 19 Remove Nth Node From End
+also: 142 Linked List Cycle II; 141 Linked List Cycle; 876 Middle of the Linked List; 287 Find the Duplicate Number; 202 Happy Number; 19 Remove Nth Node From End
 in: values=[3,2,0,4,5,6]; pos=2 => 0
 in: values=[1,2,3]; pos=-1 => null
 check: pos>=-1&&pos<values.length || 'pos is the index the tail links to, or -1 for no cycle'
@@ -154,7 +156,8 @@ function detectCycle(head: ListNode | null): ListNode | null {
   }
   return null;   //< fast reached the end, so there is no cycle.
 }
-=== dummy-head | Linked list | Dummy head and tail | 21 Merge Two Sorted Lists
+=== dummy-head | Linked lists | Dummy head and tail | 21 Merge Two Sorted Lists
+topics: linked-list, merge-sort
 naive: Copy all values into an array, sort, rebuild: O((m + n) log(m + n)).
 idea: A placeholder node in front means the first real node is attached the same way as every other. No special case for an empty result.
 use: You build a new list node by node | The head itself may change or be removed
@@ -187,7 +190,8 @@ function mergeTwoLists(list1: ListNode | null, list2: ListNode | null): ListNode
   tail.next = list1 ?? list2;   //! T.all = 1;   //@ ${tail.next ? 'One list is empty. Attach what is left of the other in one step.' : 'Both lists are empty.'}
   return dummy.next;   //< Skip the placeholder.
 }
-=== lru-cache | Linked list | Hash map + doubly linked list | 146 LRU Cache
+=== lru-cache | Linked lists | Hash map + doubly linked list | 146 LRU Cache
+topics: linked-list, hash-chaining
 naive: Keep entries in an array and move one to the front on each use: O(n) per operation.
 idea: Two needs, two structures. The map finds a node in O(1). The doubly linked list keeps nodes in order of use and can unlink any node in O(1), because each node knows both neighbours.
 use: O(1) lookup and O(1) reordering together | Cache eviction, or "most / least recently used"
@@ -252,6 +256,7 @@ class LRUCache {
   }
 }
 === tree-dfs | Trees | Depth-first traversal | 94 Binary Tree Inorder Traversal
+topics: tree-traversals
 naive: There is no faster way: every node must be visited. An explicit stack replaces recursion if depth is a concern.
 idea: Let recursion remember the way back. Where you process the node decides the order: before the children (preorder), between them (inorder) or after them (postorder). Inorder on a BST gives sorted values.
 use: Visit every node | Sorted order from a BST (inorder), copy a tree (preorder), or combine child results (postorder)
@@ -283,6 +288,7 @@ function inorderTraversal(root: TreeNode | null): number[] {
   return out;   //< Every node was visited in left, node, right order.
 }
 === tree-postorder | Trees | Return values up the tree | 543 Diameter of Binary Tree
+topics: tree-traversals
 naive: Compute the height of both subtrees at every node from scratch: O(n²) on a chain.
 idea: Each call returns one thing to its parent (height) and updates a second thing on the side (best path through this node). One traversal answers both.
 use: A node's answer depends on its children's answers | The value returned and the value asked for are different
@@ -314,7 +320,8 @@ function diameterOfBinaryTree(root: TreeNode | null): number {
   height(root);
   return best;   //< The diameter is ${best} edges.
 }
-=== tree-bfs | Trees | Level-order traversal | 102 Binary Tree Level Order Traversal
+=== tree-bfs | Trees | Level-order traversal | -
+kind: topic
 naive: DFS while passing the depth also works, but it does not meet nodes level by level.
 idea: A queue serves nodes in the order they were found. Record how many are in it at the start of a round: exactly those form one level.
 use: Anything per level: averages, right side view, zigzag | The shallowest node that meets a condition
@@ -322,7 +329,7 @@ time: O(n) | Each node enters and leaves the queue once.
 space: O(w) | The widest level, up to about n / 2 nodes.
 ds: queue Queue; root Binary tree
 trap: Save queue.length before the inner loop; it changes as children are added. This version swaps in a new array per level, which avoids O(n) shift() calls.
-also: 199 Binary Tree Right Side View; 103 Zigzag Level Order; 111 Minimum Depth; 116 Populating Next Right Pointers
+also: 102 Binary Tree Level Order Traversal; 199 Binary Tree Right Side View; 103 Zigzag Level Order; 111 Minimum Depth; 116 Populating Next Right Pointers
 in: values=[3,9,20,null,null,15,7] => [[3],[9,20],[15,7]]
 in: values=[1,2,3,4,5,6,7] => [[1],[2,3],[4,5,6,7]]
 vars: -values node level queue nextQueue out
@@ -347,6 +354,7 @@ function levelOrder(root: TreeNode | null): number[][] {
   return out;   //< The queue is empty: ${out.length} level(s).
 }
 === bst-bounds | Trees | Pass limits down | 98 Validate Binary Search Tree
+topics: bst-insert
 naive: For each node, check that its whole left subtree is smaller and right subtree larger: O(n²).
 idea: Every ancestor limits what a node may be. Going left lowers the upper limit, going right raises the lower limit. Carry both limits down and each node needs one check.
 use: A node's validity depends on its ancestors | State flows from parent to child
@@ -377,6 +385,7 @@ function isValidBST(root: TreeNode | null): boolean {
   return check(root, -Infinity, Infinity);   //< The root has no limits: (−∞, ∞).
 }
 === lowest-common-ancestor | Trees | Report findings upward | 236 Lowest Common Ancestor
+topics: tree-traversals
 naive: Store the root-to-node path for both nodes and compare: O(n) time and O(n) extra space, two searches.
 idea: Each call answers "did my subtree contain p or q?" by returning the node it found. The first node that hears yes from both sides is where the paths split.
 use: The lowest node that joins two others | Subtrees report what they found
@@ -410,7 +419,8 @@ function lowestCommonAncestor(
   }
   return left ?? right;   //< At ${node.val}: ${left || right ? `pass ${fmt(left || right)} upward.` : 'nothing found here, report null.'} //! leave(T.c);
 }
-=== trie | Trees | Trie (prefix tree) | 208 Implement Trie
+=== trie | Trees | Trie (prefix tree) | -
+kind: topic
 naive: Keep words in a set. Exact lookup is O(L), but a prefix query scans every word.
 idea: Words with the same prefix share the same path from the root. Following a prefix costs its length, however many words are stored.
 use: Prefix search and autocomplete | Matching many words at once in a grid or a string
@@ -418,7 +428,7 @@ time: O(L) | Per insert or search, L = length of the word.
 space: O(total characters) | One node per distinct prefix.
 ds: root Trie; children Hash map
 trap: Mark the end of a word. Without isWord, "app" looks present as soon as "apple" is inserted.
-also: 211 Design Add and Search Words; 212 Word Search II; 648 Replace Words; 1268 Search Suggestions System
+also: 208 Implement Trie; 211 Design Add and Search Words; 212 Word Search II; 648 Replace Words; 1268 Search Suggestions System
 in: ops=["insert car","insert cat","insert do","search car","search ca","startsWith ca"] => [null,null,null,true,false,true]
 check: ops.every(o=>/^(insert|search|startsWith) [a-z]+$/.test(o)) || 'Write operations as "insert car", "search car" or "startsWith ca"'
 vars: -ops ch
@@ -465,6 +475,7 @@ class Trie {
   }
 }
 === avl-insert | Trees | AVL tree: insert | -
+kind: topic
 naive: A plain BST. Inserting sorted values turns it into a chain, so search and insert become O(n).
 idea: After an insert, walk back up and compare the heights of each node's two subtrees. The first node where they differ by 2 is fixed with a rotation, which lifts the taller side by one level and keeps the left-to-right order. Balance factor = left height − right height.
 use: You need a sorted set with guaranteed O(log n) search, insert and delete | Reads are far more common than writes: AVL trees are balanced more tightly than red-black trees
@@ -557,6 +568,7 @@ function buildAvl(values: number[]): AVLNode | null {
   return root;   //< Every balance factor is −1, 0 or 1.
 }
 === avl-delete | Trees | AVL tree: delete | -
+kind: topic
 naive: Delete as in a plain BST and never rebalance: the height can grow to O(n).
 idea: Delete as in any BST. A node with two children takes the value of its successor, the smallest value on its right, and the successor is removed instead. Then rebalance every node on the way back up. A rotation can make a subtree shorter, so its parent may need one too.
 use: A sorted set where items also leave | You want to see why deletion is harder than insertion
@@ -628,6 +640,7 @@ function removeAll(root: AVLNode | null, values: number[]): AVLNode | null {
   return root;   //< Every balance factor is −1, 0 or 1.
 }
 === red-black-insert | Trees | Red-black tree: insert | -
+kind: topic
 naive: A plain BST. Inserting sorted values turns it into a chain, so search and insert become O(n).
 idea: Two rules keep the tree balanced: a red node never has a red child, and every path from the root down to an empty spot passes the same number of black nodes. So no path is more than twice as long as another. A new node is red, which can only break the first rule. The uncle's colour decides the repair: recolour if it is red, rotate if it is black or missing.
 use: Sorted maps and sets in standard libraries, such as TreeMap in Java and std::map in most C++ libraries | Many inserts and deletes: a red-black tree rotates less than an AVL tree
@@ -715,7 +728,8 @@ class RedBlackTree {
     a.parent = b;   //@ b = ${b.val} now sits above a = ${a.val}. ${inner ? `${inner.val}, which lies between them, moved over to a.` : 'There was no middle subtree to move.'}
   }
 }
-=== heap-operations | Heap | Binary heap: push and pop | 912 Sort an Array
+=== heap-operations | Heaps | Binary heap: push and pop | -
+kind: topic
 naive: Keep a sorted array: finding the minimum is O(1) but inserting is O(n).
 idea: A heap promises only that each parent is ≤ its children. That is enough to keep the minimum at index 0, and repairing it touches one path from root to leaf. No pointers are needed: the children of i sit at 2i + 1 and 2i + 2.
 use: You repeatedly need the smallest or largest item while the set changes | A full sort would do more work than needed
@@ -723,7 +737,7 @@ time: O(log n) | Per push or pop: one path of a complete tree. peek is O(1).
 space: O(n) | One array.
 ds: items Binary heap (array)
 trap: On pop, move the last item to the root and sift down, swapping with the smaller child. The larger child would break the rule.
-also: 703 Kth Largest Element in a Stream; 1046 Last Stone Weight; 295 Find Median from Data Stream
+also: 912 Sort an Array; 703 Kth Largest Element in a Stream; 1046 Last Stone Weight; 295 Find Median from Data Stream
 in: ops=["push 5","push 3","push 8","push 1","push 4","pop","pop"] => [null,null,null,null,null,1,3]
 check: ops.every((o,i)=>/^(push -?\d+|pop)$/.test(o))&&!ops.some((o,i)=>ops.slice(0,i+1).reduce((s,x)=>s+(x==='pop'?-1:1),0)<0) || 'Write "push 5" or "pop", and never pop an empty heap'
 vars: -ops x i p c first
@@ -760,7 +774,8 @@ class Heap {
     return first;   //< Return ${first}.
   }
 }
-=== top-k | Heap | Top K with a small heap | 215 Kth Largest Element in an Array
+=== top-k | Heaps | Top K with a small heap | 215 Kth Largest Element in an Array
+topics: heap-operations, quickselect
 naive: Sort everything: O(n log n).
 idea: Keep only the k largest numbers seen so far, in a min-heap. Its root is the weakest of them, so each new number has to beat only the root.
 use: "K largest", "K closest", "K most frequent" | Data arrives as a stream
@@ -788,7 +803,8 @@ function findKthLargest(nums: number[], k: number): number {
   }
   return heap.peek();   //< The root is the smallest of the ${k} largest, which is number ${k} from the top.
 }
-=== k-way-merge | Heap | K-way merge | 23 Merge k Sorted Lists
+=== k-way-merge | Heaps | K-way merge | 23 Merge k Sorted Lists
+topics: heap-operations, merge-sort
 naive: Compare the front of all k lists for each output node: O(N · k).
 idea: The next node must be the front of some list. Keep only those k fronts in a min-heap and refill from whichever list was used.
 use: Merge several sorted sources | "K-th smallest" across sorted rows or lists
@@ -822,7 +838,8 @@ function mergeKLists(lists: (ListNode | null)[]): ListNode | null {
   }
   return dummy.next;   //< All lists are merged.
 }
-=== two-heaps | Heap | Two heaps | 295 Find Median from Data Stream
+=== two-heaps | Heaps | Two heaps | 295 Find Median from Data Stream
+topics: heap-operations
 naive: Insert into a sorted array: O(n) per number.
 idea: The median needs only the middle. Keep the smaller half in a max-heap and the larger half in a min-heap: the two roots are the middle values.
 use: Median of a stream or a sliding window | You need the boundary between a small half and a large half
@@ -889,6 +906,7 @@ function merge(intervals: number[][]): number[][] {
   return merged;   //< The result has ${merged.length} interval(s).
 }
 === meeting-rooms | Intervals and greedy | Overlap count with a heap | 253 Meeting Rooms II
+topics: heap-operations
 naive: For each meeting, count how many others are running when it starts: O(n²).
 idea: Process meetings by start time and keep the end time of each busy room in a min-heap. If the room that frees up first is free, reuse it. Otherwise you need one more.
 use: Minimum rooms, machines or platforms | Maximum number of overlapping intervals

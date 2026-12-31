@@ -1,0 +1,1258 @@
+=== dynamic-array | Arrays | Dynamic array (ArrayList) | -
+kind: topic
+naive: A fixed-size array. It cannot grow, so you must know the final size in advance.
+idea: Keep spare slots at the end. When they run out, copy everything into an array twice as large. A copy of n items happens only after about n cheap adds, so averaged over all adds the cost stays constant. That average is the amortized cost.
+use: You need access by index and the size changes | Most adds and removals happen at the end
+time: O(1) | Amortized, for adding at the back; a single add that resizes costs O(n). Access by index is O(1). Adding or removing elsewhere is O(n), because items shift.
+space: O(n) | Up to half of the slots are empty right after a resize.
+ds: slots Array
+trap: Size and capacity are different things. Size counts the items, capacity counts the slots. Growing by a fixed amount instead of doubling makes n adds cost O(n²).
+also: 1929 Concatenation of Array; 27 Remove Element; 88 Merge Sorted Array
+in: ops=["push 4","push 7","push 1","insertAt 1 9","push 5","removeAt 0"] => [9,7,1,5,null,null,null,null]
+check: opsOk(ops,/^(push -?\d+|insertAt \d+ -?\d+|removeAt \d+)$/)&&(s=>ops.every(o=>{const[n,i]=o.split(' ');if(n==='push')return ++s;if(n==='insertAt')return +i<=s&&++s;return +i<s&&(s--,true)}))(0)&&ops.length<=12 || 'Write "push 4", "insertAt 1 9" or "removeAt 0", with an index that exists'
+vars: -ops index value i removed bigger
+view: opsRow(ops,T), T.me?row('slots',T.me.slots.map(v=>v===null?'':v),{c:k=>k===i?'on':k===index&&i===undefined?'on':k<T.me.size?'win':'dim',note:`size ${T.me.size}, capacity ${T.me.slots.length}`}):'', bigger&&bigger!==T.me.slots?row('bigger',bigger.map(v=>v===null?'':v),{c:k=>k===i?'on':bigger[k]!==null?'ok':'dim'}):''
+call: ((a) => { runOps(a, ops, T); return a.slots; })(new DynamicArray())
+code:
+class DynamicArray {
+  private slots: (number | null)[] = [null, null]; // capacity 2, so growth shows early
+  private size = 0;   //! m = (T.me = this, 0);
+
+  push(value: number): void {
+    this.insertAt(this.size, value);   //< Add ${value} at the back, index ${this.size}.
+  }
+
+  insertAt(index: number, value: number): void {
+    if (this.size === this.slots.length) this.grow();   //< ${this.size === this.slots.length ? `All ${this.size} slots are full. Grow first.` : `${this.slots.length - this.size} free slot(s), so there is room.`}
+    for (let i = this.size; i > index; i--) {
+      this.slots[i] = this.slots[i - 1];   //@ Shift ${this.slots[i]} one place right to make room at index ${index}.
+    }
+    this.slots[index] = value;
+    this.size++;   //@ Write ${value} at index ${index}. Size is now ${this.size}.
+  }
+
+  removeAt(index: number): number {
+    const removed = this.slots[index]!;   //@ Take ${removed} out of index ${index}.
+    for (let i = index; i < this.size - 1; i++) {
+      this.slots[i] = this.slots[i + 1];   //@ Shift ${this.slots[i]} one place left, so no gap is left.
+    }
+    this.size--;
+    this.slots[this.size] = null;   //@ Clear the last used slot. Size is now ${this.size}; capacity does not shrink.
+    return removed;
+  }
+
+  private grow(): void {
+    const bigger: (number | null)[] = new Array(this.slots.length * 2).fill(null);   //@ Make a new array with ${bigger.length} slots.
+    for (let i = 0; i < this.size; i++) {
+      bigger[i] = this.slots[i];   //@ Copy ${bigger[i]}.
+    }
+    this.slots = bigger;   //@ Use the new array from now on. This add cost ${this.size} copies, but the next ${bigger.length - this.size} adds need none.
+  }
+}
+=== linked-list | Linked lists | Singly linked list | -
+kind: topic
+naive: An array. Adding at the front shifts every item: O(n).
+idea: Each node stores its value and a link to the next node, so adding or removing next to a node you already hold changes only one or two links. A tail reference makes adding at the back O(1) too.
+use: Many adds and removals at the front | Building block for queues, stacks and hash map chains
+time: O(1) | For addFront, removeFront and addBack (with a tail). removeBack is O(n), and so is reaching the k-th item.
+space: O(n) | One node per item, each with a link.
+ds: head Linked list
+trap: A tail does not make removeBack fast: you need the node before the last, and singly linked nodes cannot look back. Also handle the switch between zero items and one, where head and tail change together.
+also: 707 Design Linked List; 203 Remove Linked List Elements; 237 Delete Node in a Linked List; 206 Reverse Linked List
+in: ops=["addBack 2","addBack 5","addFront 9","removeBack","removeFront","removeBack"] => [null,null,null,5,9,2]
+check: opsOk(ops,/^((addBack|addFront) -?\d+|removeBack|removeFront)$/)&&ops.length<=12 || 'Write "addFront 9", "addBack 2", "removeFront" or "removeBack"'
+vars: -ops val node curr removed
+view: opsRow(ops,T), T.me?ll('head',[...(node&&!chain(T.me.head).includes(node)?[node]:[]),...chain(T.me.head)],{p:{head:T.me.head,tail:T.me.tail,curr,node},c:n=>n===node||n===curr?'on':'x'}):''
+call: runOps(new SinglyLinkedList(), ops, T)
+code:
+class SinglyLinkedList {
+  private head: ListNode | null = null;
+  private tail: ListNode | null = null;   //! m = (T.me = this, 0);
+
+  addFront(val: number): void {
+    const node = new ListNode(val);   //@ Create a node for ${val}.
+    node.next = this.head;   //@ Link it to the current head, ${fmt(this.head)}. Do this first, or the rest of the list is lost.
+    this.head = node;   //@ Now move head to the new node.
+    if (this.tail === null) this.tail = node;
+  }
+
+  addBack(val: number): void {
+    const node = new ListNode(val);   //@ Create a node for ${val}.
+    if (this.tail === null) {
+      this.head = node;
+    } else {
+      this.tail.next = node;
+    }
+    this.tail = node;   //@ Link it after the old tail and move tail. No walk through the list is needed.
+  }
+
+  removeFront(): number | null {
+    if (this.head === null) return null;
+    const removed = this.head.val;
+    this.head = this.head.next;
+    if (this.head === null) this.tail = null;   //@ Move head to the next node. ${removed} can no longer be reached, so it is gone.
+    return removed;
+  }
+
+  removeBack(): number | null {
+    if (this.head === null || this.head.next === null) {
+      return this.removeFront();   //< Zero or one node: the same as removing from the front.
+    }
+    let curr = this.head;   //@ We need the node before the tail, so walk from the head.
+    while (curr.next!.next !== null) {
+      curr = curr.next!;   //@ ${curr.val} is not the last but one unless its next node is the tail. Keep checking.
+    }
+    const removed = curr.next!.val;
+    curr.next = null;
+    this.tail = curr;   //@ Cut the link to ${removed}. ${curr.val} is the new tail.
+    return removed;
+  }
+}
+=== circular-deque | Stacks and queues | Circular array queue and deque | -
+kind: topic
+naive: A plain array. Removing from the front shifts every other item: O(n).
+idea: Do not move the items, move the start. front marks the first item, and positions wrap around with the remainder operator, so freed slots at the beginning are used again. Adding only at the back and removing only at the front makes it a queue.
+use: A queue or a deque with O(1) at both ends | Fixed-size buffers, such as the most recent n events
+time: O(1) | For every add and remove. A version that grows is O(1) amortized.
+space: O(capacity) | One array.
+ds: slots Circular array
+trap: Stepping back from index 0 gives −1, and in JavaScript and Java −1 % n is −1, not n − 1. Add n before taking the remainder.
+also: 622 Design Circular Queue; 641 Design Circular Deque; 933 Number of Recent Calls; 232 Implement Queue using Stacks
+labels: Wrap at the back | Wrap at the front
+in: capacity=4; ops=["addLast 1","addLast 2","addLast 3","removeFirst","addLast 4","addLast 5","addFirst 6","removeLast"] => [true,true,true,1,true,true,false,5]
+in: capacity=4; ops=["addFirst 1","addFirst 2","addLast 3","removeLast"] => [true,true,true,3]
+check: capacity>=1&&capacity<=10&&opsOk(ops,/^((addLast|addFirst) -?\d+|removeLast|removeFirst)$/)&&ops.length<=12 || 'Capacity 1 to 10; write "addLast 1", "addFirst 1", "removeFirst" or "removeLast"'
+vars: -ops -capacity value index removed
+view: opsRow(ops,T), T.me&&T.me.slots?row('slots',T.me.slots.map(v=>v===null?'':v),{p:{front:T.me.front},c:k=>k===index?'on':T.me.slots[k]!==null?'win':'dim',note:'size '+T.me.size}):'', T.me&&T.me.slots?items('in order',Array.from({length:T.me.size},(_,k)=>T.me.slots[(T.me.front+k)%T.me.slots.length]),{kind:'queue'}):''
+call: runOps(new CircularDeque(capacity), ops, T)
+code:
+class CircularDeque {
+  private slots: (number | null)[];
+  private front = 0; // index of the first item
+  private size = 0;
+
+  constructor(capacity: number) {
+    this.slots = new Array(capacity).fill(null);   //! T.me = this;   //@ ${capacity} empty slots.
+  }
+
+  addLast(value: number): boolean {
+    if (this.size === this.slots.length) return false;   //< ${this.size === this.slots.length ? 'All slots are taken, so refuse.' : `Add ${value} after the last item.`}
+    const index = (this.front + this.size) % this.slots.length;
+    this.slots[index] = value;
+    this.size++;   //@ Index (${this.front} + ${this.size - 1}) % ${this.slots.length} = ${index}. ${this.front + this.size - 1 >= this.slots.length ? 'It wrapped around to the start of the array.' : ''}
+    return true;
+  }
+
+  addFirst(value: number): boolean {
+    if (this.size === this.slots.length) return false;   //< ${this.size === this.slots.length ? 'All slots are taken, so refuse.' : `Add ${value} before the first item.`}
+    const index = (this.front - 1 + this.slots.length) % this.slots.length;
+    this.front = index;
+    this.slots[index] = value;
+    this.size++;   //@ front moves back one place to index ${index}${index === this.slots.length - 1 ? ', wrapping around the left end.' : '.'}
+    return true;
+  }
+
+  removeFirst(): number | null {
+    if (this.size === 0) return null;
+    const removed = this.slots[this.front];
+    this.slots[this.front] = null;
+    this.front = (this.front + 1) % this.slots.length;
+    this.size--;   //@ Take ${removed} and move front to index ${this.front}. Nothing else moves.
+    return removed;
+  }
+
+  removeLast(): number | null {
+    if (this.size === 0) return null;
+    const index = (this.front + this.size - 1) % this.slots.length;
+    const removed = this.slots[index];
+    this.slots[index] = null;
+    this.size--;   //@ The last item is at index ${index}. Take ${removed}.
+    return removed;
+  }
+}
+=== hash-chaining | Hashing | Hash map: external chaining | -
+kind: topic
+naive: A list of key-value pairs. Every lookup scans it: O(n).
+idea: Turn the key into an array index, so you know where to look. When two keys get the same index they collide, and both are kept in a linked list at that index. Growing the table keeps those lists short.
+use: Lookup, insert and delete by key | You want a scheme that tolerates a high load and simple deletes
+time: O(1) | On average, for put, get and remove. O(n) in the worst case, when all keys land in one chain. put is amortized because of resizing.
+space: O(n) | One entry per key plus the table.
+ds: table Array of linked lists
+trap: Search the whole chain for the key before adding it, or you store duplicates. After resizing, recompute every index: it depends on the table length.
+also: 706 Design HashMap; 705 Design HashSet; 1 Two Sum; 49 Group Anagrams
+in: ops=["put 3 30","put 8 80","put 13 99","get 3","put 8 81","remove 13","put 7 70","put 1 10","get 8"] => [null,null,null,30,null,99,null,null,81]
+check: opsOk(ops,/^(put \d+ -?\d+|get \d+|remove \d+)$/)&&ops.length<=12 || 'Write "put 3 30", "get 3" or "remove 3", with keys of 0 or more'
+vars: -ops key value index -entry -prev
+view: opsRow(ops,T), T.me&&T.me.table?chainTable('table',T.me.table,{i:index,e:entry,note:`${T.me.size} entries, ${T.me.table.length} slots`}):''
+call: runOps(new ChainedHashMap(), ops, T)
+code:
+class Entry {
+  constructor(public key: number, public value: number, public next: Entry | null) {}
+}
+
+class ChainedHashMap {
+  private table: (Entry | null)[] = new Array(5).fill(null);
+  private size = 0;   //! m = (T.me = this, 0);
+
+  // Integer keys are their own hash code. Other types are hashed to an integer first.
+  private indexOf(key: number): number {
+    return key % this.table.length;
+  }
+
+  put(key: number, value: number): void {
+    if ((this.size + 1) / this.table.length > 0.67) this.resize();   //< Load factor with one more entry: ${this.size + 1} ÷ ${this.table.length} = ${fmt((this.size + 1) / this.table.length)}. ${(this.size + 1) / this.table.length > 0.67 ? 'Above 0.67, so resize first.' : 'Fine.'}
+    const index = this.indexOf(key);   //@ Key ${key} goes to index ${key} % ${this.table.length} = ${index}.
+    for (let entry = this.table[index]; entry !== null; entry = entry.next) {   //@ Check the chain: is ${entry.key} the key ${key}?
+      if (entry.key === key) {
+        entry.value = value;   //@ Yes. Replace its value with ${value}.
+        return;
+      }
+    }
+    this.table[index] = new Entry(key, value, this.table[index]);
+    this.size++;   //@ Key ${key} is new. Add it at the front of the chain at index ${index}.
+  }
+
+  get(key: number): number | null {
+    const index = this.indexOf(key);   //@ get ${key}: look only at index ${index}.
+    for (let entry = this.table[index]; entry !== null; entry = entry.next) {   //@ Compare with key ${entry.key}.
+      if (entry.key === key) return entry.value;
+    }
+    return null;
+  }
+
+  remove(key: number): number | null {
+    const index = this.indexOf(key);   //@ remove ${key}: look at index ${index}.
+    let prev: Entry | null = null;
+    for (let entry = this.table[index]; entry !== null; entry = entry.next) {   //@ Compare with key ${entry.key}.
+      if (entry.key === key) {
+        if (prev === null) this.table[index] = entry.next;
+        else prev.next = entry.next;
+        this.size--;   //@ Unlink key ${key} from the chain.
+        return entry.value;
+      }
+      prev = entry;
+    }
+    return null;
+  }
+
+  private resize(): void {
+    const old = this.table;
+    this.table = new Array(2 * old.length + 1).fill(null);   //@ New table with 2 × ${old.length} + 1 = ${this.table.length} slots.
+    for (const first of old) {
+      let entry = first;
+      while (entry !== null) {
+        const next: Entry | null = entry.next;
+        const index = this.indexOf(entry.key);
+        entry.next = this.table[index];
+        this.table[index] = entry;   //@ Rehash key ${entry.key}: its index is now ${entry.key} % ${this.table.length} = ${index}.
+        entry = next;
+      }
+    }
+  }
+}
+=== linear-probing | Hashing | Hash map: linear probing | -
+kind: topic
+naive: A list of key-value pairs. Every lookup scans it: O(n).
+idea: Store every entry in the array itself. If the slot is taken, try the next one, and the next, wrapping around. A search follows the same path and may stop at the first empty slot. That is why a removed entry leaves a DEL marker: an empty slot there would cut the path short.
+use: You want entries next to each other in memory, which is fast in practice | The number of entries is known, or you resize at a low load factor
+time: O(1) | On average at a moderate load factor. O(n) in the worst case.
+space: O(capacity) | One slot per entry, plus the free slots that keep probing short.
+ds: table Array with DEL markers
+trap: When put meets a DEL marker, remember it but keep searching: the key may still come later. Neighbouring entries also merge into long runs (primary clustering), which slows every probe that hits them.
+also: 706 Design HashMap; 705 Design HashSet; 128 Longest Consecutive Sequence
+in: ops=["put 3 30","put 10 99","put 17 55","remove 10","get 17","put 24 42","get 31"] => [true,true,true,99,55,true,null]
+check: opsOk(ops,/^(put \d+ -?\d+|get \d+|remove \d+)$/)&&ops.length<=12 || 'Write "put 3 30", "get 3" or "remove 3", with keys of 0 or more'
+vars: -ops key value step index firstDeleted
+view: opsRow(ops,T), T.me?row('table',T.me.table.map(s=>s===null?'':s.deleted?'DEL':s.key+':'+s.value),{c:k=>k===index?'on':k===firstDeleted?'cmp':T.me.table[k]===null?'':T.me.table[k].deleted?'bad':'win',note:'key:value'}):''
+call: runOps(new ProbingHashMap(), ops, T)
+code:
+class Slot {
+  deleted = false; // the DEL marker
+  constructor(public key: number, public value: number) {}
+}
+
+class ProbingHashMap {
+  // Fixed at 7 slots here. A real map resizes at a load factor of about 0.6 to 0.7.
+  private table: (Slot | null)[] = new Array(7).fill(null);   //! m = (T.me = this, 0);
+
+  put(key: number, value: number): boolean {
+    const n = this.table.length;
+    let firstDeleted = -1;
+    for (let step = 0; step < n; step++) {
+      const index = (key + step) % n;
+      const slot = this.table[index];   //@ put ${key}, probe ${step}: index (${key} + ${step}) % ${n} = ${index}. ${slot === null ? 'Empty.' : slot.deleted ? 'A DEL marker.' : `Taken by key ${slot.key}.`}
+      if (slot === null) {
+        const target = firstDeleted === -1 ? index : firstDeleted;
+        this.table[target] = new Slot(key, value);   //@ Key ${key} is not in the table. Store it at index ${target}${firstDeleted === -1 ? '.' : ', reusing the DEL slot.'}
+        return true;
+      }
+      if (slot.deleted) {
+        if (firstDeleted === -1) firstDeleted = index;   //@ Remember index ${firstDeleted}, but keep looking: key ${key} may still come later.
+      } else if (slot.key === key) {
+        slot.value = value;   //@ Same key: replace the value with ${value}.
+        return true;
+      }
+    }
+    if (firstDeleted === -1) return false; // full
+    this.table[firstDeleted] = new Slot(key, value);   //@ Every slot was checked. Reuse the DEL slot at index ${firstDeleted}.
+    return true;
+  }
+
+  private find(key: number): Slot | null {
+    const n = this.table.length;
+    for (let step = 0; step < n; step++) {
+      const index = (key + step) % n;
+      const slot = this.table[index];   //@ Look for ${key}, probe ${step}: index ${index}. ${slot === null ? `Empty, so ${key} is not in the table.` : slot.deleted ? 'A DEL marker: keep going.' : slot.key === key ? 'Found.' : `Key ${slot.key}: keep going.`}
+      if (slot === null) return null;
+      if (!slot.deleted && slot.key === key) return slot;
+    }
+    return null;
+  }
+
+  get(key: number): number | null {
+    const slot = this.find(key);
+    return slot === null ? null : slot.value;
+  }
+
+  remove(key: number): number | null {
+    const slot = this.find(key);
+    if (slot === null) return null;
+    slot.deleted = true;   //@ Do not empty the slot. Mark it DEL, so searches for later keys can still pass through.
+    return slot.value;
+  }
+}
+=== quadratic-probing | Hashing | Hash map: quadratic probing | -
+kind: topic
+naive: Linear probing. Long runs of taken slots form and grow (primary clustering).
+idea: Jump 1, 4, 9, 16, … places from the original index instead of 1, 2, 3. The jumps leave a crowded area quickly, so runs do not build up.
+use: Open addressing where linear probing clusters | You can keep the table length prime and at most half full
+time: O(1) | On average at a low load factor. O(n) in the worst case.
+space: O(capacity) | At least twice the number of keys, to guarantee a free slot is found.
+ds: table Array
+trap: The probe sequence may never reach a free slot, even when some exist. Example 2 shows it. With a prime length and a load factor of at most 0.5 it always succeeds. Keys with the same first index still follow the same path (secondary clustering).
+also: 706 Design HashMap; 705 Design HashSet
+labels: All keys fit | Free slots never reached
+in: keys=[7,14,21,3]; capacity=7 => [7,14,null,3,21,null,null]
+in: keys=[7,14,21,28,35]; capacity=7 => [7,14,28,null,21,null,null]
+check: capacity>=1&&capacity<=13&&keys.every(k=>k>=0)&&new Set(keys).size===keys.length || 'Different keys of 0 or more, and a capacity up to 13'
+vars: -keys -capacity key start step index table
+view: row('keys',keys,{idx:false,c:k=>keys[k]===key?'on':keys.indexOf(key)>k?'dim':''}), row('table',table&&table.map(v=>v===null?'':v),{c:k=>k===index?(table[k]===null||table[k]===key?'on':'bad'):table[k]!==null?'win':''})
+call: quadraticProbing(keys, capacity)
+code:
+function quadraticProbing(keys: number[], capacity: number): (number | null)[] {
+  const table: (number | null)[] = new Array(capacity).fill(null);
+  for (const key of keys) {
+    const start = key % capacity;   //@ Key ${key} starts at index ${key} % ${capacity} = ${start}.
+    for (let step = 0; step < capacity; step++) {
+      const index = (start + step * step) % capacity;   //@ Probe ${step}: (${start} + ${step}²) % ${capacity} = ${index}. ${table[index] === null ? 'Free.' : `Taken by ${table[index]}.`}
+      if (table[index] === null) {
+        table[index] = key;   //@ Store ${key} at index ${index}.
+        break;
+      }
+      //! if (step === capacity - 1) T.fail = key;
+    }   //! T.x = 0;
+  }
+  return table;   //< ${T.fail === undefined ? 'Every key found a slot.' : `Key ${T.fail} was not stored: ${capacity} probes hit only taken slots, although free ones exist. A real table resizes here.`}
+}
+=== double-hashing | Hashing | Hash map: double hashing | -
+kind: topic
+naive: Linear or quadratic probing. Keys that share a first index share the whole probe path.
+idea: Let a second hash of the key choose the step size. Two keys that collide at first usually have different steps, so their paths separate right away.
+use: Open addressing with few long probe runs | Computing a second hash is cheap compared with extra probes
+time: O(1) | On average at a moderate load factor. O(n) in the worst case.
+space: O(capacity) | One array.
+ds: table Array
+trap: The step must never be 0, and it must share no factor with the table length, or some slots are never reached. A prime length and the form q − key % q, with a prime q below the length, satisfy both.
+also: 706 Design HashMap; 705 Design HashSet
+in: keys=[7,14,21,28,35] => [7,14,28,null,21,35,null]
+check: keys.length<=7&&keys.every(k=>k>=0)&&new Set(keys).size===keys.length || 'Up to 7 different keys of 0 or more'
+vars: -keys key start jump step index table
+view: row('keys',keys,{idx:false,c:k=>keys[k]===key?'on':keys.indexOf(key)>k?'dim':''}), row('table',table&&table.map(v=>v===null?'':v),{c:k=>k===index?(table[k]===null||table[k]===key?'on':'bad'):table[k]!==null?'win':''})
+call: doubleHashing(keys)
+code:
+function doubleHashing(keys: number[]): (number | null)[] {
+  const n = 7; // prime table length
+  const q = 5; // prime smaller than n
+  const table: (number | null)[] = new Array(n).fill(null);
+  for (const key of keys) {
+    const start = key % n;
+    const jump = q - (key % q); // second hash: 1 to q, never 0   //@ Key ${key}: start at ${key} % ${n} = ${start}, jump by ${q} − ${key} % ${q} = ${jump}.
+    for (let step = 0; step < n; step++) {
+      const index = (start + step * jump) % n;   //@ Probe ${step}: (${start} + ${step} × ${jump}) % ${n} = ${index}. ${table[index] === null ? 'Free.' : `Taken by ${table[index]}.`}
+      if (table[index] === null) {
+        table[index] = key;   //@ Store ${key} at index ${index}.
+        break;
+      }
+    }
+  }
+  return table;   //< These are the same five keys that quadratic probing could not all place.
+}
+=== bloom-filter | Hashing | Bloom filter | -
+kind: topic
+naive: Keep every item in a set. Exact, but it stores all the items.
+idea: Keep only bits. Each item sets k bits chosen by k hash functions. If any of an item's bits is 0, it was certainly never added. If all are 1, it was probably added, or other items happened to set those bits.
+use: A cheap check before an expensive lookup, such as a disk or network read | A few false "yes" answers are fine, false "no" answers are not
+time: O(k) | k hash functions per add or query (times the length of the item to hash it).
+space: O(m) | m bits, however long the items are.
+ds: bits Bit array
+trap: "Yes" means maybe. You also cannot remove an item by clearing its bits, because other items may share them.
+also: 705 Design HashSet; 217 Contains Duplicate
+in: ops=["add cat","add dog","has cat","has cow","has lion"] => [null,null,true,false,true]
+check: opsOk(ops,/^(add|has) [a-z]+$/)&&ops.length<=12 || 'Write "add cat" or "has cat"'
+vars: -ops item seed index
+view: opsRow(ops,T), T.me?row('bits',T.me.bits,{c:k=>k===index?'on':T.me.bits[k]?'ok':''}):''
+call: runOps(new BloomFilter(), ops, T)
+code:
+class BloomFilter {
+  private bits: number[] = new Array(14).fill(0);
+  private seeds = [31, 37, 41]; // three hash functions   //! m = (T.me = this, 0);
+
+  private hash(item: string, seed: number): number {
+    let h = 0;
+    for (const ch of item) h = (h * seed + ch.charCodeAt(0)) % this.bits.length;
+    return h;
+  }
+
+  add(item: string): void {
+    for (const seed of this.seeds) {
+      const index = this.hash(item, seed);
+      this.bits[index] = 1;   //@ add "${item}": hash ${this.seeds.indexOf(seed) + 1} gives bit ${index}. Set it to 1.
+    }
+  }
+
+  has(item: string): boolean {
+    for (const seed of this.seeds) {
+      const index = this.hash(item, seed);   //@ has "${item}"? Hash ${this.seeds.indexOf(seed) + 1} gives bit ${index}, which is ${this.bits[index]}.
+      if (this.bits[index] === 0) {
+        return false;   //< One bit is 0, so "${item}" was certainly never added.
+      }
+    }
+    return true;   //< All bits are 1: probably added. ${ops.includes('add ' + item) ? 'Here it really was.' : 'Here it was not: this is a false positive.'}
+  }
+}
+=== tree-traversals | Trees | Preorder, inorder, postorder | -
+kind: topic
+naive: There is no faster way: a traversal must visit every node.
+idea: All three walk the tree along the same path: left subtree, then right subtree. They differ only in when a node is recorded: on the way in (preorder), between the subtrees (inorder) or on the way out (postorder).
+use: Preorder: copy a tree or list parents first | Inorder: sorted values from a BST | Postorder: delete a tree, or combine results from the children
+time: O(n) | Each node is entered once.
+space: O(h) | The call stack is as deep as the tree.
+ds: call stack = Call stack; root Binary tree
+trap: Preorder or postorder alone is enough to rebuild a BST, but inorder alone is not: every BST with the same values gives the same sorted list.
+also: 144 Binary Tree Preorder Traversal; 94 Binary Tree Inorder Traversal; 145 Binary Tree Postorder Traversal; 1008 Construct BST from Preorder Traversal
+in: values=[5,3,8,1,4,7,9] => [[5,3,1,4,8,7,9],[1,3,4,5,7,8,9],[1,4,3,7,9,8,5]]
+in: values=[1,null,2,3] => [[1,2,3],[1,3,2],[3,2,1]]
+vars: -values node preorder inorder postorder
+view: btree('root',T.root,{c:t=>t===node?'on':(postorder||[]).includes(t.val)?'ok':(preorder||[]).includes(t.val)?'win':''}), items('preorder',preorder), items('inorder',inorder), items('postorder',postorder), stack(T0(T))
+setup: const root = T.root = tree(values); T.c = {};
+call: traversals(root)
+code:
+function traversals(root: TreeNode | null): number[][] {
+  const preorder: number[] = [];
+  const inorder: number[] = [];
+  const postorder: number[] = [];
+
+  function visit(node: TreeNode | null): void {
+    if (node === null) return;
+    //! enter(T.c, 'visit(' + node.val + ')');
+    preorder.push(node.val);   //@ Enter ${node.val}: record it in preorder, before its children.
+    visit(node.left);
+    inorder.push(node.val);   //@ The left side of ${node.val} is done: record it in inorder.
+    visit(node.right);
+    postorder.push(node.val);   //@ Both sides of ${node.val} are done: record it in postorder. //! leave(T.c);
+  }
+
+  visit(root);
+  return [preorder, inorder, postorder];   //< One walk, three orders.
+}
+=== bst-insert | Trees | Binary search tree: search and insert | -
+kind: topic
+naive: A sorted array. Search is O(log n), but inserting shifts items: O(n).
+idea: Smaller values go left and larger values go right, at every node. One comparison per level tells you which side to follow, for searching and for finding the empty spot where a new value belongs.
+use: Sorted data that changes | Next smaller or larger value, or all values in a range
+time: O(h) | h is the height: about log₂ n for a balanced tree, n for a chain.
+space: O(h) | Call stack for the recursive insert. The search loop uses O(1).
+ds: root Binary search tree; call stack = Call stack
+trap: Assign the result of the recursive call: node.left = insert(node.left, val). This pointer reinforcement is what attaches the new node. Inserting sorted values gives a chain, which is the reason for AVL and red-black trees.
+also: 700 Search in a Binary Search Tree; 701 Insert into a Binary Search Tree; 98 Validate Binary Search Tree; 230 Kth Smallest Element in a BST
+labels: Found | Not found, and a chain
+in: values=[50,30,70,20,40,60]; target=40 => true
+in: values=[1,2,3,4]; target=5 => false
+check: values.length<=12 || 'Use up to 12 values'
+vars: -values -target val node curr
+view: btree('root',T.root,{c:t=>t===node||t===curr?'on':T.seen.has(t)?'win':''}), stack(T0(T))
+setup: T.c = {}; T.root = null; T.seen = new Set();
+call: buildAndSearch(values, target)
+code:
+function insert(node: TreeNode | null, val: number): TreeNode {
+  if (node === null) {
+    const leaf = new TreeNode(val);   //! plant(T, leaf);   //@ An empty spot: ${val} belongs here.
+    return leaf;
+  }
+  //! enter(T.c, 'insert at ' + node.val);
+  if (val < node.val) {
+    node.left = insert(node.left, val);   //< ${val} < ${node.val}: go left, and attach whatever comes back.
+  } else if (val > node.val) {
+    node.right = insert(node.right, val);   //< ${val} > ${node.val}: go right, and attach whatever comes back.
+  } // equal: already in the tree
+  //! leave(T.c);
+  return node;
+}
+
+function search(root: TreeNode | null, target: number): boolean {
+  let curr = root;
+  while (curr !== null) {   //! T.seen.add(curr);   //@ Is ${curr.val} equal to ${target}? ${curr.val === target ? 'Yes.' : target < curr.val ? 'No, it is larger: go left.' : 'No, it is smaller: go right.'}
+    if (curr.val === target) return true;
+    curr = target < curr.val ? curr.left : curr.right;
+  }
+  return false;   //< An empty spot, so ${target} is not in the tree.
+}
+
+function buildAndSearch(values: number[], target: number): boolean {
+  let root: TreeNode | null = null;
+  for (const val of values) root = insert(root, val);
+  return search(root, target);   //< The tree is built. Now search for ${target}.
+}
+=== bst-remove | Trees | Binary search tree: remove | -
+kind: topic
+naive: Rebuild the tree without the value: O(n) or more.
+idea: How hard it is depends on the number of children. None: drop the node. One: the child moves up. Two: copy in the successor, the smallest value on the right, then remove that value below. The successor never has a left child, so the second removal is always one of the easy cases.
+use: A sorted set where items leave | The step before rebalancing in an AVL tree
+time: O(h) | One path down: about log₂ n if balanced, n for a chain.
+space: O(h) | Call stack.
+ds: root Binary search tree; call stack = Call stack
+trap: With two children, do not move nodes around, copy the value. The predecessor (the largest value on the left) works just as well. Use the one your course or interviewer asks for.
+also: 450 Delete Node in a BST; 669 Trim a Binary Search Tree; 1110 Delete Nodes And Return Forest
+labels: No children | One child | Two children
+in: values=[50,30,70,20,40]; target=20 => [50,30,70,null,40]
+in: values=[50,30,70,20]; target=30 => [50,20,70]
+in: values=[50,30,70,60,80,65]; target=50 => [60,30,70,null,null,65,80]
+check: new Set(values).size===values.length&&values.length<=12 || 'Use up to 12 different values'
+vars: -values target val node successor
+view: btree('root',T.root,{c:t=>t===node?'on':t===successor?'cmp':''}), stack(T0(T))
+setup: T.c = {}; const startTree = T.root = null; values.forEach(v => plant(T, new TreeNode(v))); const full = T.root;
+call: flat(remove(full, target))
+code:
+function remove(node: TreeNode | null, val: number): TreeNode | null {
+  if (node === null) {
+    return null;   //< ${val} is not in the tree.
+  }
+  //! enter(T.c, 'remove ' + val + ' at ' + node.val);
+  if (val < node.val) {
+    node.left = remove(node.left, val);   //< ${val} < ${node.val}: go left.
+  } else if (val > node.val) {
+    node.right = remove(node.right, val);   //< ${val} > ${node.val}: go right.
+  } else {
+    if (node.left === null) {
+      return node.right;   //< Found ${val}. No left child: ${node.right ? `its right child ${node.right.val} moves up.` : 'no children at all, so just drop it.'} //! graft(T, node, node.right); leave(T.c);
+    }
+    if (node.right === null) {
+      return node.left;   //< Found ${val}. Only a left child: ${node.left.val} moves up. //! graft(T, node, node.left); leave(T.c);
+    }
+    let successor = node.right;   //@ Found ${val}, with two children. Go right once to ${successor.val}...
+    while (successor.left !== null) {
+      successor = successor.left;   //@ ...then left as far as possible: ${successor.val}.
+    }
+    node.val = successor.val;   //@ Copy the successor's value ${successor.val} into this node.
+    node.right = remove(node.right, successor.val);   //< Now remove the old ${successor.val} from the right side.
+  }
+  //! leave(T.c);
+  return node;
+}
+=== two-four-insert | Trees | (2,4) tree: insert | -
+kind: topic
+naive: A plain BST, which can become a chain with O(n) operations.
+idea: A node holds 1 to 3 sorted values, and a node with m values has m + 1 children. New values always go into a leaf. A node that gets a fourth value splits and pushes one value up to its parent. The tree grows only at the root, so all leaves stay on the same level.
+use: To understand B-trees, which databases and file systems use | To see where red-black trees come from: every red-black tree corresponds to one (2,4) tree
+time: O(log n) | One path down and at most one split per level on the way up.
+space: O(log n) | Call stack. The tree takes O(n).
+ds: root (2,4) tree
+trap: Courses differ on which value moves up: the second or the third. Both are valid. This version pushes up the third. Remember to split the children as well when an inner node overflows.
+also: 701 Insert into a Binary Search Tree; 1382 Balance a Binary Search Tree
+labels: Leaf splits | The root splits twice
+in: values=[10,20,30,40,50,60,5,70,55] => [[30,60],[5,10,20],[40,50,55],[70]]
+in: values=[10,20,30,40,50,60,70,80,90,100,110,120,130] => [[90],[30,60],[120]]
+check: new Set(values).size===values.length&&values.length<=14 || 'Use different values'
+vars: -values val node i split right
+view: gtree('root',tree24(T.root),{h:58,c:t=>t.n===node?(node.values.length>3?'bad':'on'):'win'}), T.side?gtree('split off',tree24(T.side),{h:58,note:'waits for its parent',c:()=>'cmp'}):''
+setup: T.root = null;
+call: (r => [r.values, ...r.children.map(c => c.values)])(build24(values))
+code:
+class Node24 {
+  values: number[] = []; // 1 to 3, sorted
+  children: Node24[] = []; // empty for a leaf, otherwise values.length + 1
+}
+type Split = { up: number; right: Node24 } | null;
+
+function insertInto(node: Node24, val: number): Split {
+  let i = 0;
+  while (i < node.values.length && val > node.values[i]) i++;   //@ Insert ${val}: at [${node.values}] it belongs at position ${i}${node.children.length ? `, so go down to child ${i}.` : '.'}
+  if (node.children.length === 0) {
+    node.values.splice(i, 0, val);   //@ This is a leaf. Put ${val} inside it: [${node.values}].
+  } else {
+    const split = insertInto(node.children[i], val);
+    if (split === null) return null;
+    node.values.splice(i, 0, split.up);
+    node.children.splice(i + 1, 0, split.right);   //! T.side = null;   //@ The parent takes ${split.up} and gets the split-off node as a new child: [${node.values}].
+  }
+  if (node.values.length <= 3) return null;   //< ${node.values.length <= 3 ? `${node.values.length} value(s): the node is valid.` : 'Four values: this node overflows and must split.'}
+  const right = new Node24();
+  const up = node.values[2];
+  right.values = node.values.slice(3);
+  right.children = node.children.slice(3);
+  node.values = node.values.slice(0, 2);
+  node.children = node.children.slice(0, 3);   //! T.side = right;   //@ Push ${up} up. [${node.values}] stays and [${right.values}] becomes a new node.
+  return { up, right };
+}
+
+function insert(root: Node24, val: number): Node24 {
+  const split = insertInto(root, val);
+  if (split === null) return root;
+  const newRoot = new Node24();
+  newRoot.values = [split.up];
+  newRoot.children = [root, split.right];   //! T.root = newRoot; T.side = null;   //@ The root itself split. ${split.up} becomes a new root, and every leaf is now one level deeper.
+  return newRoot;
+}
+
+function build24(values: number[]): Node24 {
+  let root = new Node24();   //! T.root = root;
+  for (const val of values) root = insert(root, val);
+  return root;   //< All leaves are on the same level.
+}
+=== two-four-remove | Trees | (2,4) tree: remove | -
+kind: topic
+naive: Rebuild the tree without the value: O(n log n).
+idea: Always remove from a leaf; a value in an inner node is first replaced by its predecessor. If the leaf becomes empty (underflow), borrow: transfer a value through the parent from a sibling that has a spare. If no direct sibling has one, fuse: pull a value down from the parent and merge with the sibling. Fusion can empty the parent, so the repair may continue upward.
+use: To understand deletion in B-trees | To see why red-black deletion has so many cases
+time: O(log n) | One path down and at most one repair per level on the way up.
+space: O(log n) | Call stack.
+ds: root (2,4) tree
+trap: Try both direct siblings for a transfer before you fuse. When the repair happens at an inner node, a child must move along with the value.
+also: 450 Delete Node in a BST; 1382 Balance a Binary Search Tree
+labels: Transfer | Fusion | Fusion removes the root | Repair at an inner node | Value in an inner node
+in: values=[10,20,30,40]; targets=[40] => [[20],[10],[30]]
+in: values=[10,20,30,40,50,60,70]; targets=[20,50,40] => [[60],[10,30],[70]]
+in: values=[10,20,30,40]; targets=[20,40] => [[10,30]]
+in: values=[10,20,30,40,50,60,70,80,90,100,110,120,130]; targets=[110,130] => [[60],[30],[90]]
+in: values=[10,20,30,40,50]; targets=[30] => [[20],[10],[40,50]]
+check: new Set(values).size===values.length&&new Set(targets).size===targets.length&&values.length<=14&&targets.length<values.length&&targets.every(t=>values.includes(t)) || 'Use up to 14 different values, and targets that are some of them, but not all'
+vars: -values val node i left right child
+view: gtree('root',tree24(T.root),{h:58,c:t=>t.n.values.length===0?'bad':t.n===child?'on':t.n===node&&!child?'on':t.n===left||t.n===right?'cmp':'win'})
+setup: const startTree = T.root = values.reduce(insert24, new Node24());
+helpers: (2,4) tree tools
+call: (r => [r.values, ...r.children.map(c => c.values)])(targets.reduce(removeValue, startTree))
+code:
+function repair(node: Node24, i: number): void {
+  const child = node.children[i]; // it has no values left
+  const left = node.children[i - 1];
+  const right = node.children[i + 1];   //@ Underflow: child ${i} of [${node.values}] is empty. Look at its direct siblings.
+  if (left && left.values.length > 1) {
+    child.values.unshift(node.values[i - 1]);
+    node.values[i - 1] = left.values.pop()!;
+    if (left.children.length > 0) child.children.unshift(left.children.pop()!);   //@ Transfer: the left sibling has a spare. ${child.values[0]} comes down from the parent and ${node.values[i - 1]} goes up.
+  } else if (right && right.values.length > 1) {
+    child.values.push(node.values[i]);
+    node.values[i] = right.values.shift()!;
+    if (right.children.length > 0) child.children.push(right.children.shift()!);   //@ Transfer: the right sibling has a spare. ${child.values[0]} comes down from the parent and ${node.values[i]} goes up.
+  } else {
+    const at = left ? i - 1 : i;
+    const keep = node.children[at];
+    const gone = node.children[at + 1];
+    const down = node.values[at];
+    keep.values.push(down, ...gone.values);
+    keep.children.push(...gone.children);
+    node.values.splice(at, 1);
+    node.children.splice(at + 1, 1);   //@ Fusion: no sibling has a spare. Pull ${down} down from the parent and merge: [${keep.values}]. ${node.values.length ? '' : 'Now the parent is empty.'}
+  }
+}
+
+function remove(node: Node24, val: number): void {
+  let i = 0;
+  while (i < node.values.length && val > node.values[i]) i++;
+  const here = node.values[i] === val;   //@ Remove ${val}: at [${node.values}] ${here ? 'it is in this node.' : `go down to child ${i}.`}
+  if (node.children.length === 0) {
+    if (here) node.values.splice(i, 1);   //@ This is a leaf, so take ${val} out. ${node.values.length ? '' : 'The leaf is now empty: underflow.'}
+    return;
+  }
+  if (here) {
+    let leaf = node.children[i];
+    while (leaf.children.length > 0) leaf = leaf.children[leaf.children.length - 1];
+    const predecessor = leaf.values[leaf.values.length - 1];
+    node.values[i] = predecessor;   //@ An inner node: replace ${val} with its predecessor ${predecessor}, then remove ${predecessor} from the leaf.
+    remove(node.children[i], predecessor);
+  } else {
+    remove(node.children[i], val);
+  }
+  if (node.children[i].values.length === 0) repair(node, i);
+}
+
+function removeValue(root: Node24, val: number): Node24 {
+  remove(root, val);
+  if (root.values.length === 0 && root.children.length > 0) {
+    //! T.root = root.children[0];
+    return root.children[0];   //< The root is empty. Its only child becomes the root, and the tree is one level shorter.
+  }
+  return root;   //< All leaves are still on the same level.
+}
+=== skip-list | Linked lists | Skip list | -
+kind: topic
+naive: A sorted linked list. Search walks through every node: O(n).
+idea: Stack express lanes on top of a sorted linked list. Each value is promoted to the next level when a coin flip lands heads, so about half of the values reach level 1, a quarter level 2, and so on. A search moves right while it can and drops down when the next value is too large.
+use: A sorted set that is simpler to write than a balanced tree | Sorted sets with many readers and writers at once
+time: O(log n) | Expected, for search, insert and remove. O(n) in the worst case, if the coin flips are unlucky.
+space: O(n) | Expected: n + n/2 + n/4 + … ≈ 2n nodes. Unlimited promotion could make it O(n log n) or more, so implementations cap the levels.
+ds: head Skip list
+trap: Insert needs the last node visited on every level, not only on the bottom one, because the new value may be linked into several levels.
+also: 1206 Design Skiplist; 146 LRU Cache
+labels: Found | Not found
+in: values=[30,10,50,20,40]; heads=[0,2,1,0,1]; target=40 => true
+in: values=[30,10,50,20,40]; heads=[1,0,2,0,0]; target=35 => false
+check: values.length===heads.length&&values.length<=9&&new Set(values).size===values.length&&heads.every(h=>h>=0&&h<=4) || 'Up to 9 different values, and for each one its number of heads in a row (0 to 4)'
+vars: -values -heads -target val promotions node -path -below
+view: T.me?grid('head',skipRows(T.me.head).map(r=>r.map(n=>n?(n.val===-Infinity?'−∞':n.val):'→')),{rh:r=>'level '+(skipRows(T.me.head).length-1-r),c:(r,c)=>{const n=skipRows(T.me.head)[r][c];return !n?'dim':n===node?'on':path&&path.includes(n)?'cmp':T.seen.has(n)?'ok':'win'}}):''
+setup: T.seen = new Set();
+call: (l => { values.forEach((v, i) => l.insert(v, heads[i])); T.seen.clear(); return l.search(target); })(new SkipList())
+code:
+class SkipNode {
+  right: SkipNode | null = null;
+  down: SkipNode | null = null;
+  constructor(public val: number) {}
+}
+
+class SkipList {
+  private head = new SkipNode(-Infinity); // top-left corner   //! m = (T.me = this, 0);
+
+  search(target: number): boolean {
+    let node: SkipNode | null = this.head;
+    while (node !== null) {   //! T.seen.add(node);   //@ Search ${target}: at ${fmt(node.val)}. ${node.right && node.right.val <= target ? `Next is ${node.right.val}, not too large: move right.` : `Next is ${node.right ? node.right.val + ', too large' : 'the end'}: move down.`}
+      if (node.right !== null && node.right.val <= target) {
+        node = node.right;
+        if (node.val === target) {
+          return true;   //< Found ${target}. There is no need to go down to level 0.
+        }
+      } else {
+        node = node.down;
+      }
+    }
+    return false;   //< Below level 0: ${target} is not in the list.
+  }
+
+  // promotions = number of heads in a row. It is an input here so you can repeat a run.
+  insert(val: number, promotions: number): void {
+    const path: SkipNode[] = []; // last node visited on each level
+    let node: SkipNode | null = this.head;
+    while (node !== null) {
+      if (node.right !== null && node.right.val < val) {
+        node = node.right;
+      } else {
+        path.push(node);   //@ Insert ${val}: on this level it belongs right after ${fmt(node.val)}. Remember that node and go down.
+        node = node.down;
+      }
+    }
+    let below: SkipNode | null = null;
+    for (let level = 0; level <= promotions; level++) {
+      let before = path.pop();
+      if (before === undefined) {
+        before = new SkipNode(-Infinity);
+        before.down = this.head;
+        this.head = before;   //@ Heads again: open a new top level.
+      }
+      const fresh: SkipNode = new SkipNode(val);
+      fresh.right = before.right;
+      before.right = fresh;
+      fresh.down = below;
+      below = fresh;   //@ Link ${val} into level ${level}. ${level < promotions ? 'The coin says heads: promote it once more.' : 'The coin says tails: stop here.'}
+    }
+  }
+}
+=== build-heap | Heaps | BuildHeap (heapify) | -
+kind: topic
+naive: Push the items one at a time: O(n log n).
+idea: Put the items in the array in any order, then repair it from the last parent back to the root. When index i is repaired, both of its subtrees are already heaps. Half of the items are leaves and need no work, and only the few near the top can move far, so the total is linear.
+use: All items are known at the start | The first phase of heapsort
+time: O(n) | n/4 items move at most 1 level, n/8 at most 2, n/16 at most 3, … and that sum stays below n.
+space: O(1) | In place.
+ds: nums Min-heap (array)
+trap: Go from the last parent, index ⌊n/2⌋ − 1, down to 0. Repairing from the top first does not produce a heap.
+also: 912 Sort an Array; 1046 Last Stone Weight; 215 Kth Largest Element in an Array; 1962 Remove Stones to Minimize the Total
+in: nums=[32,17,5,9,20,3,11] => [3,9,5,17,20,32,11]
+in: nums=[1,2,3] => [1,2,3]
+vars: -nums start i child
+view: heapTree('as a tree',nums,{c:k=>k===i?'on':k===child?'cmp':start!==undefined&&k>=start?'ok':k>=nums.length>>1?'ok':''}), row('nums',nums,{flip:true,c:k=>k===i?'on':k===child?'cmp':''})
+call: buildHeap(nums)
+code:
+function buildHeap(nums: number[]): number[] {
+  const n = nums.length;
+  for (let start = (n >> 1) - 1; start >= 0; start--) {
+    let i = start;   //@ Repair the subtree at index ${start}, value ${nums[start]}. Everything after it is already in order.
+    while (2 * i + 1 < n) {
+      let child = 2 * i + 1;
+      if (child + 1 < n && nums[child + 1] < nums[child]) child++;   //@ The smaller child of ${nums[i]} is ${nums[child]}. ${nums[i] <= nums[child] ? 'Already in order.' : 'It is smaller, so swap.'}
+      if (nums[i] <= nums[child]) break;
+      [nums[i], nums[child]] = [nums[child], nums[i]];
+      i = child;   //@ ${nums[i]} moves down to index ${i}.
+    }
+  }
+  return nums;   //< Every parent is ≤ its children, so this is a min-heap.
+}
+=== graph-representations | Graphs | Graph representations | -
+kind: topic
+naive: Any of the three stores the graph. The wrong choice makes common operations slow.
+idea: The same edges can be stored in three ways. A matrix answers "is there an edge from a to b?" at once. An adjacency list gives a node's neighbours at once. An edge list is the simplest and can be sorted by weight.
+use: Matrix: dense graphs, Floyd-Warshall | Adjacency list: sparse graphs, BFS, DFS, Dijkstra, Prim | Edge list: Kruskal, Bellman-Ford
+time: O(V² + E) | To build all three: O(V²) for the matrix, O(V + E) for the list, O(E) for the edge list. Checking one edge: O(1) in the matrix, O(degree) in the list, O(E) in the edge list.
+space: O(V²) | For the matrix. The adjacency list takes O(V + E), the edge list O(E).
+ds: matrix Matrix; list Adjacency list; edges Edge list
+trap: For an undirected graph, record each edge in both directions in the matrix and the list. A plain edge list cannot show a node that has no edges.
+also: 997 Find the Town Judge; 1971 Find if Path Exists in Graph; 133 Clone Graph
+in: n=5; edges=[[0,1],[0,2],[1,2],[2,3]] => [[1,2],[0,2],[0,1,3],[2],[]]
+check: n>=1&&n<=7&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 7; each edge is [a, b] with nodes below n'
+vars: -n -edges a b matrix list
+view: graph('graph',n,edges,{c:i=>i===a||i===b?'on':'',ec:e=>e[0]===a&&e[1]===b?'on':''}), grid('matrix',matrix,{rh:String,ch:String,c:(r,c)=>(r===a&&c===b)||(r===b&&c===a)?'on':matrix[r][c]?'win':''}), kv('list',list&&new Map(list.map((x,i)=>[i,x])),{note:'node → neighbours',c:k=>k===a||k===b?'on':''}), items('edges',edges,{t:e=>`${e[0]}–${e[1]}`,c:e=>e[0]===a&&e[1]===b?'on':''})
+call: represent(n, edges)
+code:
+function represent(n: number, edges: number[][]): number[][] {
+  const matrix = Array.from({ length: n }, () => new Array<number>(n).fill(0));   //@ The matrix has a cell for every pair of nodes: ${n} × ${n} = ${n * n}.
+  const list: number[][] = Array.from({ length: n }, () => []);   //@ The adjacency list starts with one empty list per node.
+  for (const [a, b] of edges) { // undirected
+    matrix[a][b] = 1;
+    matrix[b][a] = 1;   //@ Edge ${a}–${b}: mark both cells in the matrix.
+    list[a].push(b);
+    list[b].push(a);   //@ Add ${b} to the list of ${a}, and ${a} to the list of ${b}.
+  }
+  return list;   //< The same graph, stored three ways. The matrix holds ${n * n} cells; the list holds ${edges.length * 2} neighbours.
+}
+=== graph-dfs | Graphs | Depth-first search (DFS) | -
+kind: topic
+naive: There is no faster way to see the whole graph: every node and edge must be looked at once.
+idea: Follow one path as deep as it goes, then back up to the last node with an unvisited neighbour. The call stack remembers the way back, and the visited set stops you from walking in circles.
+use: Is it connected, is there a path, is there a cycle? | Topological order, strongly connected components, bipartite check
+time: O(V + E) | Each node is entered once and each edge is looked at once from each end.
+space: O(V) | The visited set and the call stack.
+ds: call stack = Call stack; visited Set; list Adjacency list
+trap: With an explicit stack instead of recursion, mark nodes when you take them off, not when you put them on, if you need true depth-first order. That version also visits neighbours in reverse. For very deep graphs it avoids a stack overflow.
+also: 200 Number of Islands; 547 Number of Provinces; 133 Clone Graph; 1971 Find if Path Exists in Graph; 785 Is Graph Bipartite?
+in: n=7; edges=[[0,1],[0,2],[1,3],[1,4],[2,5],[4,5]]; start=0 => [0,1,3,4,5,2]
+check: n>=1&&n<=9&&start>=0&&start<n&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each edge is [a, b] with nodes below n'
+vars: -n -edges -start node next visited order
+view: graph('graph',n,edges,{c:i=>i===node?'on':T.on.has(i)?'win':visited&&visited.has(i)?'ok':'',ec:e=>(e[0]===node&&e[1]===next)||(e[1]===node&&e[0]===next)?'on':''}), stack(T0(T)), items('order',order)
+setup: T.c = {}; T.on = new Set();
+call: depthFirst(n, edges, start)
+code:
+function depthFirst(n: number, edges: number[][], start: number): number[] {
+  const list: number[][] = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) {
+    list[a].push(b);
+    list[b].push(a);
+  }
+  const visited = new Set<number>();
+  const order: number[] = [];
+
+  function dfs(node: number): void {
+    //! enter(T.c, 'dfs(' + node + ')'); T.on.add(node);
+    visited.add(node);
+    order.push(node);   //@ Visit ${node}. Its neighbours are ${list[node].join(', ') || 'none'}.
+    for (const next of list[node]) {
+      if (!visited.has(next)) {
+        dfs(next);   //< ${next} is not visited yet. Go there before looking at the other neighbours of ${node}.
+      }
+    }   //@ No unvisited neighbours left at ${node}. Go back. //! leave(T.c); T.on.delete(node);
+  }
+
+  dfs(start);
+  return order;   //< ${order.length} of ${n} nodes were reached${order.length < n ? ', so the graph is not connected.' : ', so the graph is connected.'}
+}
+=== graph-bfs | Graphs | Breadth-first search (BFS) | -
+kind: topic
+naive: There is no faster way to see the whole graph: every node and edge must be looked at once.
+idea: Visit everything one step away, then everything two steps away, and so on. A queue does this by itself: nodes leave in the order they were found.
+use: Fewest edges between two nodes | Anything that spreads level by level
+time: O(V + E) | Each node enters the queue once and each edge is looked at once from each end.
+space: O(V) | The queue and the visited set.
+ds: queue Queue; visited Set; list Adjacency list
+trap: Mark a node when it enters the queue. If you wait until it leaves, the same node can be queued several times. Array shift() is O(n) in JavaScript, so this version moves a head index instead.
+also: 1926 Nearest Exit from Entrance in Maze; 994 Rotting Oranges; 102 Binary Tree Level Order Traversal; 127 Word Ladder; 785 Is Graph Bipartite?
+in: n=7; edges=[[0,1],[0,2],[1,3],[1,4],[2,5],[4,5]]; start=0 => [0,1,2,3,4,5]
+check: n>=1&&n<=9&&start>=0&&start<n&&edges.every(e=>e.length===2&&e.every(v=>v>=0&&v<n)) || 'n up to 9; each edge is [a, b] with nodes below n'
+vars: -n -edges -start node next queue visited
+view: graph('graph',n,edges,{c:i=>i===node?'on':queue&&queue.slice(T.h||0).includes(i)?'cmp':visited&&visited.has(i)?'ok':'',ec:e=>(e[0]===node&&e[1]===next)||(e[1]===node&&e[0]===next)?'on':''}), items('queue',(queue||[]).slice(T.h||0)), items('visited order',(queue||[]).slice(0,T.h||0))
+call: breadthFirst(n, edges, start)
+code:
+function breadthFirst(n: number, edges: number[][], start: number): number[] {
+  const list: number[][] = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) {
+    list[a].push(b);
+    list[b].push(a);
+  }
+  const visited = new Set<number>([start]);
+  const queue: number[] = [start];   //@ Start with ${start} in the queue, already marked as visited.
+  for (let head = 0; head < queue.length; head++) {
+    const node = queue[head];   //! T.h = head + 1;   //@ Take ${node} from the front. Its neighbours are ${list[node].join(', ') || 'none'}.
+    for (const next of list[node]) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);   //@ ${next} is new. Mark it and add it at the back.
+      }
+    }
+  }
+  return queue;   //< The queue is used up. Its contents are the visit order: ${queue.join(', ')}.
+}
+=== bellman-ford-full | Graphs | Bellman-Ford | -
+kind: topic
+naive: Try all paths: exponential. Dijkstra is faster but wrong when an edge weight is negative.
+idea: A shortest path uses at most V − 1 edges. Going over all edges once fixes at least the first edge of every shortest path, a second pass fixes the second edge, and so on. If one more pass still finds an improvement, there is a negative cycle and no shortest path exists.
+use: Shortest paths from one node with negative edges | You must detect a negative cycle
+time: O(V · E) | V passes over all edges, including the one that checks for a cycle.
+space: O(V) | One distance per node.
+ds: dist Array
+trap: Dijkstra settles node 3 in the first example too early, with 2 instead of 0. Skip edges whose start is still ∞, since nothing is known there yet.
+also: 787 Cheapest Flights Within K Stops; 743 Network Delay Time; 1334 Find the City
+labels: Negative edge | Negative cycle
+in: n=4; edges=[[0,1,1],[0,3,2],[1,2,3],[2,3,-4]]; source=0 => [0,1,4,0]
+in: n=3; edges=[[0,1,1],[1,2,-3],[2,1,2]]; source=0 => null
+check: n>=1&&n<=8&&source>=0&&source<n&&edges.every(e=>e.length===3&&e[0]>=0&&e[0]<n&&e[1]>=0&&e[1]<n) || 'n up to 8; each edge is [from, to, weight] with nodes below n'
+vars: -n -edges -source pass from to weight dist
+view: graph('graph',n,edges,{dir:1,c:i=>i===to?(T.bad?'bad':'on'):i===from?'cmp':'',ec:e=>e[0]===from&&e[1]===to?'on':'',s:i=>dist?'d='+fmt(dist[i]):''}), row('dist',dist,{c:i=>i===to?'on':i===from?'cmp':''})
+call: bellmanFord(n, edges, source)
+code:
+function bellmanFord(n: number, edges: number[][], source: number): number[] | null {
+  const dist: number[] = new Array(n).fill(Infinity);
+  dist[source] = 0;   //@ Only the distance to ${source} is known: 0.
+  for (let pass = 1; pass < n; pass++) {   //@ Pass ${pass} of ${n - 1}: look at every edge once.
+    for (const [from, to, weight] of edges) {
+      if (dist[from] + weight < dist[to]) {   //< Edge ${from} → ${to}: ${fmt(dist[from])} + ${weight} = ${fmt(dist[from] + weight)}. Known for ${to}: ${fmt(dist[to])}.
+        dist[to] = dist[from] + weight;   //@ Shorter. dist[${to}] = ${dist[to]}.
+      }
+    }
+  }
+  for (const [from, to, weight] of edges) {
+    if (dist[from] + weight < dist[to]) {
+      //! T.bad = 1;
+      return null;   //< Edge ${from} → ${to} still improves after ${n - 1} passes. That is only possible with a negative cycle.
+    }
+  }
+  return dist;   //< One extra pass changes nothing, so these distances are final.
+}
+=== prim | Graphs | Minimum spanning tree (Prim) | -
+kind: topic
+naive: Try every set of n − 1 edges: exponential.
+idea: Grow one tree from a start node. At each step, take the cheapest edge that leads from a visited node to an unvisited one. Any minimum spanning tree can use that edge (the cut property), so the greedy choice is always safe.
+use: Connect everything at the lowest cost | Dense graphs, or when you have an adjacency list rather than an edge list
+time: O(E log E) | Each edge may enter the heap once from each end. With a heap that can lower priorities it is O((V + E) log V).
+space: O(V + E) | The adjacency list, the visited set and the heap.
+ds: heap Min-heap; visited Set; list Adjacency list
+trap: The priority is the weight of the edge alone. Adding the distance so far turns it into Dijkstra, which solves a different problem. Skip an edge if its far end has been visited since it was pushed.
+also: 1584 Min Cost to Connect All Points; 1135 Connecting Cities With Minimum Cost; 1168 Optimize Water Distribution in a Village
+in: n=5; edges=[[0,1,4],[0,2,1],[1,2,2],[1,3,5],[2,3,8],[3,4,3]] => 11
+in: n=4; edges=[[0,1,3],[2,3,4]] => null
+check: n>=1&&n<=9&&edges.every(e=>e.length===3&&e[0]>=0&&e[0]<n&&e[1]>=0&&e[1]<n) || 'n up to 9; each edge is [a, b, weight] with nodes below n'
+vars: -n -edges weight from node total heap visited
+view: graph('graph',n,edges,{c:i=>i===node?'on':visited&&visited.has(i)?'ok':'',ec:e=>T.mst.some(m=>(m[0]===e[0]&&m[1]===e[1])||(m[0]===e[1]&&m[1]===e[0]))?'ok':(e[0]===from&&e[1]===node)||(e[1]===from&&e[0]===node)?'on':'ghost'}), items('heap',heap&&[...heap.items].sort((x,y)=>x[0]-y[0]),{t:x=>`${x[1]}–${x[2]}: ${x[0]}`,c:(x,i)=>i?'':'cmp',note:'edges, cheapest first'}), items('visited',visited)
+setup: T.mst = [];
+helpers: MinHeap
+call: prim(n, edges)
+code:
+function prim(n: number, edges: number[][]): number | null {
+  const list: number[][][] = Array.from({ length: n }, () => []);
+  for (const [a, b, w] of edges) {
+    list[a].push([w, a, b]);
+    list[b].push([w, b, a]);
+  }
+  const visited = new Set<number>([0]);
+  const heap = new MinHeap<number[]>((x, y) => x[0] < y[0]); // [weight, from, node]
+  for (const edge of list[0]) heap.push(edge);   //@ Start the tree at node 0 and push its edges.
+  let total = 0;
+  while (heap.size > 0 && visited.size < n) {
+    const [weight, from, node] = heap.pop();
+    if (visited.has(node)) continue;   //< Cheapest edge: ${from}–${node} with weight ${weight}. ${visited.has(node) ? `${node} is already in the tree. Skip it.` : `${node} is not in the tree yet.`}
+    visited.add(node);
+    total += weight;   //! T.mst.push([from, node]);   //@ Take the edge. ${node} joins the tree. Total: ${total}.
+    for (const edge of list[node]) {
+      if (!visited.has(edge[2])) heap.push(edge);
+    }   //@ Push the edges from ${node} to nodes that are not in the tree.
+  }
+  return visited.size === n ? total : null;   //< ${visited.size === n ? `All ${n} nodes are connected for ${total}.` : `Only ${visited.size} of ${n} nodes can be reached, so there is no spanning tree.`}
+}
+=== knapsack | Dynamic programming | 0/1 knapsack | -
+kind: topic
+naive: Try every subset of items: O(2ⁿ).
+idea: Decide item by item. For each capacity, either leave the item and keep the best without it, or take it: add its value to the best result for the remaining capacity, using only earlier items. Reading from the row above is what limits each item to one use.
+use: Pick each item at most once under a limit | The limit is a reasonably small whole number
+time: O(n · W) | One cell per item and capacity. This grows with the value of W, not its number of digits, so it is called pseudo-polynomial. The problem is still NP-hard.
+space: O(n · W) | The table. One row is enough if you fill it from right to left.
+ds: dp Matrix
+trap: Taking the best value per weight first is wrong. In the first example that greedy choice takes item 0 (value 10, weight 5) and ends with 10, while items 1 and 2 give 12.
+also: 416 Partition Equal Subset Sum; 494 Target Sum; 474 Ones and Zeroes; 1049 Last Stone Weight II; 322 Coin Change
+in: weights=[5,4,4]; values=[10,6,6]; capacity=8 => 12
+in: weights=[1,3,4,5]; values=[1,4,5,7]; capacity=7 => 9
+check: weights.length===values.length&&weights.length>=1&&weights.length<=6&&weights.every(w=>w>0)&&capacity>=0&&capacity<=10 || 'Up to 6 items, each with a positive weight and a value, and a capacity up to 10'
+vars: -weights -values capacity i cap leave take dp
+view: items('items',weights.map((w,k)=>k),{t:k=>`item ${k}: weight ${weights[k]}, value ${values[k]}`,c:k=>k===i-1?'on':''}), grid('dp',dp,{rh:r=>r?'item '+(r-1):'none',ch:String,c:(r,c)=>r===i&&c===cap?'on':r===i-1&&(c===cap||c===cap-weights[i-1])?'cmp':'',note:'column = capacity'})
+call: knapsack(weights, values, capacity)
+code:
+function knapsack(weights: number[], values: number[], capacity: number): number {
+  const n = weights.length;
+  // dp[i][cap] = best value using only the first i items
+  const dp = Array.from({ length: n + 1 }, () => new Array<number>(capacity + 1).fill(0));   //@ Row 0: with no items the value is 0 for every capacity.
+  for (let i = 1; i <= n; i++) {
+    for (let cap = 0; cap <= capacity; cap++) {
+      const leave = dp[i - 1][cap];
+      const take = weights[i - 1] <= cap
+        ? dp[i - 1][cap - weights[i - 1]] + values[i - 1]
+        : -Infinity;
+      dp[i][cap] = Math.max(leave, take);   //@ Item ${i - 1}, capacity ${cap}: leave it for ${leave}, ${take === -Infinity ? 'or take it: too heavy' : `or take it for ${dp[i - 1][cap - weights[i - 1]]} + ${values[i - 1]} = ${take}`}. Best: ${dp[i][cap]}.
+    }
+  }
+  return dp[n][capacity];   //< The best total value is ${dp[n][capacity]}.
+}
+=== bubble-sort | Sorting | Bubble sort | -
+kind: topic
+naive: This is one of the simplest sorts. It is mostly of interest for learning.
+idea: Swap neighbours that are in the wrong order. Each pass carries the largest remaining value to the end. Everything after the last swap is already sorted, so the next pass can stop there.
+use: Teaching | Data that is already almost sorted
+time: O(n²) | Average and worst case. O(n) if already sorted, thanks to the last-swap trick.
+space: O(1) | In place. Stable, because only neighbours that are strictly out of order are swapped. Adaptive.
+trap: Use > and not >= when comparing, or equal values swap and the sort is no longer stable.
+also: 912 Sort an Array; 283 Move Zeroes
+in: nums=[4,2,5,1,3,6] => [1,2,3,4,5,6]
+in: nums=[1,2,3,4] => [1,2,3,4]
+vars: -nums stop i lastSwap
+view: row('nums',nums,{bars:nums.every(v=>v>=0),flip:true,p:{i,stop},c:k=>T.done||(stop!==undefined&&k>stop)?'ok':k===i||k===i+1?'on':''})
+call: bubbleSort(nums)
+code:
+function bubbleSort(nums: number[]): number[] {
+  let stop = nums.length - 1;
+  while (stop > 0) {
+    let lastSwap = 0;   //@ New pass. Compare neighbours up to index ${stop}.
+    for (let i = 0; i < stop; i++) {
+      if (nums[i] > nums[i + 1]) {   //< Compare ${nums[i]} and ${nums[i + 1]}.
+        [nums[i], nums[i + 1]] = [nums[i + 1], nums[i]];
+        lastSwap = i;   //@ Out of order: swap. The last swap so far is at index ${i}.
+      }
+    }
+    stop = lastSwap;   //@ Everything after index ${stop} is sorted.
+  }
+  //! T.done = 1;
+  return nums;   //< Sorted.
+}
+=== cocktail-sort | Sorting | Cocktail shaker sort | -
+kind: topic
+naive: Bubble sort. Small values near the end move left only one place per pass.
+idea: Alternate directions. A pass to the right carries the largest value to the end, a pass to the left carries the smallest to the front. Both ends shrink to the place of the last swap.
+use: Teaching | Almost sorted data with a few small values near the end
+time: O(n²) | Average and worst case. O(n) if already sorted.
+space: O(1) | In place. Stable and adaptive.
+trap: It needs fewer passes than bubble sort, but the order of growth is the same.
+also: 912 Sort an Array
+in: nums=[2,3,4,5,6,1] => [1,2,3,4,5,6]
+in: nums=[5,1,4,2,3] => [1,2,3,4,5]
+vars: -nums start end i lastSwap
+view: row('nums',nums,{bars:nums.every(v=>v>=0),flip:true,p:{start,i,end},c:k=>T.done||(start!==undefined&&(k<start||k>end))?'ok':k===i||k===i+1?'on':''})
+call: cocktailSort(nums)
+code:
+function cocktailSort(nums: number[]): number[] {
+  let start = 0;
+  let end = nums.length - 1;
+  while (start < end) {
+    let lastSwap = start;   //@ Pass to the right, from index ${start} to ${end}.
+    for (let i = start; i < end; i++) {
+      if (nums[i] > nums[i + 1]) {   //< Compare ${nums[i]} and ${nums[i + 1]}.
+        [nums[i], nums[i + 1]] = [nums[i + 1], nums[i]];
+        lastSwap = i;   //@ Swap them.
+      }
+    }
+    end = lastSwap;   //@ Everything after index ${end} is sorted.
+    for (let i = end - 1; i >= start; i--) {
+      if (nums[i] > nums[i + 1]) {   //< Pass to the left: compare ${nums[i]} and ${nums[i + 1]}.
+        [nums[i], nums[i + 1]] = [nums[i + 1], nums[i]];
+        lastSwap = i + 1;   //@ Swap them.
+      }
+    }
+    start = lastSwap;   //@ Everything before index ${start} is sorted.
+  }
+  //! T.done = 1;
+  return nums;   //< Start and end met: sorted.
+}
+=== selection-sort | Sorting | Selection sort | -
+kind: topic
+naive: This is one of the simplest sorts. Its one strength is the small number of swaps.
+idea: Find the largest value in the unsorted part and swap it to the end of that part. Repeat with one item fewer.
+use: Writing is expensive and comparing is cheap | Teaching
+time: O(n²) | Always n(n − 1)/2 comparisons, even if the input is sorted.
+space: O(1) | In place. Not stable, because the long swaps can jump over equal values. Not adaptive.
+trap: It makes at most n − 1 swaps, far fewer than bubble or insertion sort on typical input, but never fewer comparisons.
+also: 912 Sort an Array; 215 Kth Largest Element in an Array
+in: nums=[4,2,6,1,3,5] => [1,2,3,4,5,6]
+vars: -nums end i maxIndex
+view: row('nums',nums,{bars:nums.every(v=>v>=0),flip:true,p:{i,max:maxIndex,end},c:k=>T.done||(end!==undefined&&k>end)||(T.e!==undefined&&k>=T.e)?'ok':k===maxIndex?'cmp':k===i?'on':''})
+call: selectionSort(nums)
+code:
+function selectionSort(nums: number[]): number[] {
+  for (let end = nums.length - 1; end > 0; end--) {
+    let maxIndex = 0;   //@ Find the largest value from index 0 to ${end}. Start with ${nums[0]}.
+    for (let i = 1; i <= end; i++) {
+      if (nums[i] > nums[maxIndex]) {   //< Is ${nums[i]} larger than ${nums[maxIndex]}?
+        maxIndex = i;   //@ Yes. ${nums[i]} is the largest so far.
+      }
+    }
+    [nums[end], nums[maxIndex]] = [nums[maxIndex], nums[end]];   //! T.e = end; maxIndex = end;   //@ Swap the largest, ${nums[end]}, to index ${end}. It is final.
+  }
+  //! T.done = 1;
+  return nums;   //< Sorted.
+}
+=== quick-sort-hoare | Sorting | Quicksort: Hoare partition | -
+kind: topic
+naive: Insertion sort: O(n²).
+idea: Move the pivot to the front. Then i walks right past small values and j walks left past large ones. When both are stuck, swap the two values. When they cross, j stands on the last small value, so swapping the pivot there puts it in its final place.
+use: Fast in-place sorting when average time matters | You want fewer swaps than the Lomuto partition
+time: O(n log n) | On average. O(n²) in the worst case, when the pivot is always the smallest or largest value.
+space: O(log n) | Call stack on average; O(n) in the worst case. Not stable and not adaptive.
+ds: call stack = Call stack
+trap: The outer loop must run while i <= j. With i < j, a range of two items is never compared and [2, 1] stays unsorted. Real code swaps a random item to the front first; this version uses the first item so the steps are easy to follow.
+also: 912 Sort an Array; 215 Kth Largest Element in an Array; 75 Sort Colors
+in: nums=[6,3,8,1,9,2,5] => [1,2,3,5,6,8,9]
+in: nums=[2,1] => [1,2]
+vars: -nums start end pivot i j
+view: row('nums',nums,{bars:nums.every(v=>v>=0),flip:true,p:{start,i,j,end},c:k=>T.fix.has(k)?'ok':k===start&&pivot!==undefined?'cmp':k===i||k===j?'on':k<start||k>end?'dim':''}), stack(T0(T))
+setup: T.fix = new Set(); T.c = {};
+call: quickSort(nums)
+code:
+function quickSort(nums: number[], start = 0, end = nums.length - 1): number[] {
+  if (end - start < 1) return nums;   //! if (start === end) T.fix.add(start);
+  //! enter(T.c, 'sort(' + start + ', ' + end + ')');
+  const pivot = nums[start];
+  let i = start + 1;
+  let j = end;   //@ Sort indices ${start}–${end}. The pivot is the first value, ${pivot}.
+  while (i <= j) {
+    while (i <= j && nums[i] <= pivot) i++;   //@ i passes values ≤ ${pivot} and stops at ${i <= end ? `index ${i}` : 'the end of the range'}.
+    while (i <= j && nums[j] >= pivot) j--;   //@ j passes values ≥ ${pivot} and stops at index ${j}.
+    if (i < j) {
+      [nums[i], nums[j]] = [nums[j], nums[i]];   //@ Both are on the wrong side: swap ${nums[j]} and ${nums[i]}.
+      i++;
+      j--;
+    }
+  }
+  [nums[start], nums[j]] = [nums[j], nums[start]];   //! T.fix.add(j);   //@ i and j crossed. Swap the pivot ${pivot} to index ${j}, its final place.
+  quickSort(nums, start, j - 1);
+  quickSort(nums, j + 1, end);
+  //! leave(T.c);
+  return nums;   //< Indices ${start}–${end} are sorted.
+}
+=== lsd-radix-sort | Sorting | LSD radix sort | -
+kind: topic
+naive: Any comparison sort. None can beat O(n log n) in the worst case.
+idea: Do not compare. Sort by the last digit, then by the next, and so on, by dropping the numbers into ten buckets. Because each pass keeps the order of equal digits, the work of earlier passes survives.
+use: Many integers with few digits | Fixed-length strings such as codes and dates
+time: O(k · n) | k passes, one per digit of the longest number, over n numbers.
+space: O(n) | The buckets. Stable, not adaptive, not in place.
+ds: buckets Queues
+trap: The passes must be stable, or earlier digits are scrambled. For negative numbers use 19 buckets, for the digits −9 to 9.
+also: 912 Sort an Array; 164 Maximum Gap; 2343 Query Kth Smallest Trimmed Number
+in: nums=[170,45,75,90,2,24,802,66] => [2,24,45,66,75,90,170,802]
+check: nums.length>0&&nums.every(v=>v>=0) || 'Use whole numbers of 0 or more'
+vars: -nums place num digit buckets
+view: row('nums',nums,{c:k=>k===T.i?'on':T.i!==undefined&&k<T.i?'dim':''}), buckets?kv('buckets',new Map(buckets.map((b,k)=>[k,b])),{hot:digit,t:b=>b.length?b.join(', '):'·',note:'digit → numbers, first in, first out'}):''
+call: radixSort(nums)
+code:
+function radixSort(nums: number[]): number[] {
+  const largest = Math.max(...nums);
+  for (let place = 1; largest >= place; place *= 10) {
+    const buckets: number[][] = Array.from({ length: 10 }, () => []);   //! T.i = -1;   //@ Pass for the ${place === 1 ? 'ones' : place === 10 ? 'tens' : place === 100 ? 'hundreds' : place + 's'} digit. Ten empty buckets.
+    for (const num of nums) {   //! T.i++;
+      const digit = Math.floor(num / place) % 10;
+      buckets[digit].push(num);   //@ The digit of ${num} is ${digit}: put it at the back of bucket ${digit}.
+    }
+    nums = buckets.flat();   //! T.i = undefined;   //@ Empty the buckets from 0 to 9, front to back. The numbers are now sorted by their last ${String(place).length} digit(s).
+  }
+  return nums;   //< Every digit has been handled: sorted.
+}
+=== boyer-moore | Strings | Boyer-Moore | -
+kind: topic
+naive: Try the pattern at every position: O(n · m).
+idea: Compare the pattern from its last character backward. A mismatch tells you which text character is in the way. If the pattern contains it, slide the pattern until the last occurrence of that character lines up. If not, jump past it completely. Often most of the text is never read.
+use: Searching normal text, with a large alphabet and a longer pattern | Search functions in editors and command-line tools
+time: O(n · m) | Worst case for this simplified version, which uses only the bad character rule. In typical text it is much faster, down to about O(n / m).
+space: O(m) | The last occurrence table, one entry per different character in the pattern.
+ds: last Hash map
+trap: The aligned occurrence may lie to the right of the mismatch. Sliding there would move the pattern backward, so shift by 1 instead.
+also: 28 Find the Index of the First Occurrence; 459 Repeated Substring Pattern
+labels: Skips ahead | Not found
+in: text="because im happy"; pattern="happy" => 11
+in: text="abacabaabc"; pattern="abcab" => -1
+check: pattern.length>0&&pattern.length<=text.length || 'The pattern must not be empty or longer than the text'
+vars: -text -pattern i j seen last
+view: align(text,pattern,i,j,T), kv('last',last,{hot:seen,note:'character → last index in the pattern; others count as −1'})
+call: boyerMoore(text, pattern)
+code:
+function buildLastTable(pattern: string): Map<string, number> {
+  const last = new Map<string, number>();
+  for (let k = 0; k < pattern.length; k++) {
+    last.set(pattern[k], k); // later positions overwrite earlier ones
+  }
+  return last;
+}
+
+function boyerMoore(text: string, pattern: string): number {
+  const last = buildLastTable(pattern);   //@ The table holds the last position of each character in "${pattern}".
+  let i = 0; // where the pattern starts in the text
+  while (i <= text.length - pattern.length) {
+    let j = pattern.length - 1;   //@ The pattern starts at index ${i}. Compare from its end.
+    while (j >= 0 && text[i + j] === pattern[j]) {
+      j--;   //@ "${pattern[j + 1]}" matches. Move left.
+    }
+    if (j < 0) {
+      return i;   //< Every character matched. The pattern is at index ${i}.
+    }
+    const seen = text[i + j];
+    const shift = last.get(seen) ?? -1;   //@ Mismatch: the text has "${seen}", the pattern "${pattern[j]}". ${shift === -1 ? `"${seen}" is not in the pattern.` : `The last "${seen}" in the pattern is at ${shift}.`}
+    if (shift < j) {
+      i += j - shift;   //@ Shift by ${j} − ${shift < 0 ? '(−1)' : shift} = ${j - shift}. ${shift === -1 ? 'The pattern jumps past that character.' : `Now both "${seen}" line up.`}
+    } else {
+      i++;   //@ That "${seen}" is to the right of the mismatch. Lining it up would move backward, so shift by 1.
+    }
+  }
+  return -1;   //< The pattern does not occur.
+}
+=== rabin-karp | Strings | Rabin-Karp | -
+kind: topic
+naive: Compare the pattern with every window character by character: O(n · m).
+idea: Compare one number instead of m characters. Hash the pattern, and keep a hash of the current window that is updated in O(1) as it slides: subtract the character that leaves, shift, add the one that enters. Only when the hashes are equal are the characters compared.
+use: Searching for several patterns of the same length at once | Plagiarism and duplicate detection
+time: O(n + m) | Expected, with a good hash. O(n · m) in the worst case, if many windows share the pattern's hash.
+space: O(1) | A few numbers.
+trap: Equal hashes do not prove a match. The first window in example 1 has the same hash as the pattern but different digits. Always compare the characters too.
+also: 28 Find the Index of the First Occurrence; 187 Repeated DNA Sequences; 1044 Longest Duplicate Substring; 1392 Longest Happy Prefix
+labels: With a false match | Not found
+in: text="6739931415"; pattern="31415" => 5
+in: text="123456"; pattern="99" => -1
+check: /^\d+$/.test(text)&&/^\d+$/.test(pattern)&&pattern.length<=text.length || 'Use digits only, with a pattern no longer than the text'
+vars: -text -pattern i target hash
+view: align(text,pattern,i,T.k,{all:hash===target&&hash!==undefined})
+call: rabinKarp(text, pattern)
+code:
+function rabinKarp(text: string, pattern: string): number {
+  const BASE = 10; // digits only here; for real text use a prime above the alphabet size
+  const MOD = 13; // small, so that a false match happens; real code uses a large prime
+  const m = pattern.length;
+  let lead = 1; // BASE^(m-1), the weight of the first character
+  for (let k = 1; k < m; k++) lead = (lead * BASE) % MOD;
+
+  let target = 0;
+  let hash = 0;
+  for (let k = 0; k < m; k++) {
+    target = (target * BASE + Number(pattern[k])) % MOD;
+    hash = (hash * BASE + Number(text[k])) % MOD;
+  }   
+
+  for (let i = 0; i + m <= text.length; i++) {   //@ Window "${text.slice(i, i + m)}" has hash ${hash}, the pattern has ${target}. ${hash === target ? 'Equal: compare the characters.' : 'Different, so this cannot be a match.'}
+    if (hash === target && text.slice(i, i + m) === pattern) {
+      return i;   //< The characters match too. The pattern is at index ${i}.
+    }   //! T.fake = hash === target;
+    if (i + m < text.length) {
+      //! T.o = hash;
+      hash = (hash - Number(text[i]) * lead % MOD + MOD) % MOD; // remove the first
+      hash = (hash * BASE + Number(text[i + m])) % MOD; // add the next   //@ ${T.fake ? 'The hashes are equal but the characters differ: a false match. ' : ''}Slide by one: "${text[i]}" leaves, "${text[i + m]}" enters. Hash ${T.o} becomes ${hash}.
+    }
+  }
+  return -1;   //< No window matches.
+}

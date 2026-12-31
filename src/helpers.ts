@@ -98,3 +98,36 @@ function rotateLeft(a: AVLNode): AVLNode {
   updateHeight(b);
   return b;
 }
+// @(2,4) tree tools
+class Node24 {
+  values: number[] = []; // 1 to 3, sorted
+  children: Node24[] = []; // empty for a leaf, otherwise values.length + 1
+}
+function insert24(root: Node24, val: number): Node24 {
+  const add = (node: Node24): { up: number; right: Node24 } | null => {
+    let i = 0;
+    while (i < node.values.length && val > node.values[i]) i++;
+    if (node.children.length === 0) {
+      node.values.splice(i, 0, val);
+    } else {
+      const split = add(node.children[i]);
+      if (split === null) return null;
+      node.values.splice(i, 0, split.up);
+      node.children.splice(i + 1, 0, split.right);
+    }
+    if (node.values.length <= 3) return null;
+    const right = new Node24();
+    const up = node.values[2];
+    right.values = node.values.slice(3);
+    right.children = node.children.slice(3);
+    node.values = node.values.slice(0, 2);
+    node.children = node.children.slice(0, 3);
+    return { up, right };
+  };
+  const split = add(root);
+  if (split === null) return root;
+  const newRoot = new Node24();
+  newRoot.values = [split.up];
+  newRoot.children = [root, split.right];
+  return newRoot;
+}

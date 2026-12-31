@@ -1,6 +1,6 @@
 # Algo visualizer
 
-86 algorithm patterns, each with a step-by-step drawing beside the TypeScript that is running. A static page, deployed as a Cloudflare Worker with no server code.
+Data structures, algorithms and LeetCode problems, each with a step-by-step drawing beside the TypeScript that is running. A static page, deployed as a Cloudflare Worker with no server code.
 
 ## Commands
 
@@ -10,7 +10,7 @@ Needs Node 22.19 or newer.
 | --- | --- |
 | `npm install` | Install the tools |
 | `npm run dev` | Build and serve locally |
-| `npm test` | Build, type-check every algorithm in strict mode, check the examples, compare 44 algorithms with brute force on random inputs, and check the red-black rules |
+| `npm test` | Build, type-check every algorithm in strict mode, check the examples, compare most algorithms with simple reference solutions on random inputs, and check the rules of the red-black and (2,4) trees |
 | `npm run deploy` | Build and deploy to Cloudflare |
 
 The first deploy from your machine needs `npx wrangler login`.
@@ -25,7 +25,18 @@ To deploy on every push, connect the repo in the Cloudflare dashboard and set th
 - `public/viz.js`: drawing helpers and the step recorder
 - `public/index.html`: the page
 
+## Topics and examples
+
+Every entry is one of two kinds:
+
+- **Topic**: an algorithm, data structure or technique, such as Dijkstra's algorithm. Add `kind: topic`, use `-` as the LeetCode problem, and add its id to `ORDER` in `scripts/build.mjs`.
+- **Example**: a LeetCode problem. `topics:` lists the ids of the topics it builds on, and the page links them both ways.
+
+The build stops if an entry breaks these rules.
+
 ## Entry format
+
+The first line is `=== id | group | name | LeetCode problem`. For an example, the name is the technique.
 
 Markers in the code become recorded steps and are removed from what the page shows:
 

@@ -1,11 +1,12 @@
-=== insertion-sort | Sorting | Insertion sort | 147 Insertion Sort List
+=== insertion-sort | Sorting | Insertion sort | -
+kind: topic
 naive: This is the simple O(n²) sort. It is still the fastest choice for very small or nearly sorted input, so library sorts use it for short runs.
 idea: The left part is always sorted. Take the next number and shift larger ones right until its place opens up.
 use: Nearly sorted or very small input | Items arrive one at a time and must stay sorted
 time: O(n²) | Worst and average case. O(n) if the input is already sorted.
 space: O(1) | In place, and stable.
 trap: Save the value first. Shifting overwrites its original slot.
-also: 912 Sort an Array; 88 Merge Sorted Array
+also: 147 Insertion Sort List; 912 Sort an Array; 88 Merge Sorted Array
 in: nums=[5,2,4,6,1,3] => [1,2,3,4,5,6]
 in: nums=[1,2,4,3] => [1,2,3,4]
 vars: -nums i j x
@@ -24,7 +25,8 @@ function insertionSort(nums: number[]): number[] {
   }
   return nums;   //< Sorted.
 }
-=== merge-sort | Sorting | Merge sort | 912 Sort an Array
+=== merge-sort | Sorting | Merge sort | -
+kind: topic
 naive: Insertion sort: O(n²).
 idea: An array of one element is sorted. Merging two sorted halves takes linear time because the next smallest element is always at the front of one of them. Halving gives log n levels.
 use: You need a guaranteed O(n log n) or a stable sort | Sorting linked lists, or counting inversions during the merge
@@ -32,7 +34,7 @@ time: O(n log n) | log n levels with n work each, in every case.
 space: O(n) | Buffers for the halves.
 ds: calls = Recursion tree; out Array
 trap: Use <= when comparing, so equal elements keep their order (stable).
-also: 148 Sort List; 315 Count of Smaller Numbers After Self; 493 Reverse Pairs; 88 Merge Sorted Array
+also: 912 Sort an Array; 148 Sort List; 315 Count of Smaller Numbers After Self; 493 Reverse Pairs; 88 Merge Sorted Array
 in: nums=[5,2,4,7,1,3,2] => [1,2,2,3,4,5,7]
 check: nums.length<=8 || 'Up to 8 numbers, so the tree stays readable'
 vars: -nums i j left right out
@@ -62,7 +64,8 @@ function mergeSort(nums: number[]): number[] {
   while (j < right.length) out.push(right[j++]);   //@ Copy what remains. Merged: [${out}]. //! T.cur.label = '[' + out + ']'; leave(T);
   return out;
 }
-=== quick-sort | Sorting | Quicksort | 912 Sort an Array
+=== quick-sort | Sorting | Quicksort: Lomuto partition | -
+kind: topic
 naive: Insertion sort: O(n²).
 idea: Pick a pivot and move smaller values to its left. The pivot is now in its final place, and the two sides can be sorted on their own.
 use: Fast in-place sorting when average time matters | The partition step alone, for selection problems
@@ -70,7 +73,7 @@ time: O(n log n) | On average. O(n²) in the worst case: a sorted array with the
 space: O(log n) | Call stack on average; O(n) in the worst case.
 ds: call stack = Call stack
 trap: Choose a random pivot to avoid the sorted-input worst case. This version uses the last element so the steps are easy to follow.
-also: 215 Kth Largest Element; 75 Sort Colors; 973 K Closest Points to Origin
+also: 912 Sort an Array; 215 Kth Largest Element; 75 Sort Colors; 973 K Closest Points to Origin
 in: nums=[6,3,8,1,9,2,5] => [1,2,3,5,6,8,9]
 vars: -nums lo hi pivot store i p
 view: row('nums',nums,{bars:nums.every(v=>v>=0),flip:true,p:{lo,store,i,hi},c:k=>T.fix.has(k)?'ok':k===i?'on':k===hi?'cmp':k<lo||k>hi?'dim':k<store?'win':''}), stack(T0(T))
@@ -95,22 +98,23 @@ function quickSort(nums: number[], lo = 0, hi = nums.length - 1): number[] {
   //! leave(T.c);
   return nums;   //< Indices ${lo}–${hi} are sorted.
 }
-=== quickselect | Sorting | Quickselect | 215 Kth Largest Element in an Array
+=== quickselect | Sorting | Quickselect | -
+kind: topic
 naive: Sort everything: O(n log n).
 idea: After one partition the pivot's index is final. If that is the index you want, stop. Otherwise the answer is on one known side, so ignore the other.
 use: K-th largest or smallest, or the median, once | You may reorder the array
 time: O(n) | On average: n + n/2 + n/4 + … ≈ 2n. O(n²) in the worst case, which a random pivot makes unlikely.
 space: O(1) | A loop, no recursion.
 trap: The k-th largest is at index n − k in ascending order, not k.
-also: 973 K Closest Points to Origin; 347 Top K Frequent Elements; 324 Wiggle Sort II
+also: 215 Kth Largest Element in an Array; 973 K Closest Points to Origin; 347 Top K Frequent Elements; 324 Wiggle Sort II
 in: nums=[3,2,1,5,6,4]; k=2 => 5
 in: nums=[7,10,4,3,20,15]; k=4 => 7
 check: k>=1&&k<=nums.length || 'k must be between 1 and the length of nums'
 vars: -nums k target lo hi pivot store i
 view: row('nums',nums,{bars:nums.every(v=>v>=0),flip:true,p:{lo,store,i,hi,target},c:j=>j===i?'on':T.f===j?'ok':j<lo||j>hi?'dim':j<store?'win':''})
-call: findKthLargest(nums, k)
+call: quickselect(nums, k)
 code:
-function findKthLargest(nums: number[], k: number): number {
+function quickselect(nums: number[], k: number): number {
   const target = nums.length - k;
   let lo = 0;
   let hi = nums.length - 1;   //@ Number ${k} from the top sits at index ${nums.length} − ${k} = ${target} once sorted.
@@ -131,7 +135,8 @@ function findKthLargest(nums: number[], k: number): number {
     else hi = store - 1;   //@ Index ${target} is to the ${T.f < target ? 'right' : 'left'}. Continue with ${lo}–${hi} only.
   }
 }
-=== heap-sort | Sorting | Heapsort | 912 Sort an Array
+=== heap-sort | Sorting | Heapsort | -
+kind: topic
 naive: Find the maximum again and again: O(n²).
 idea: Turn the array into a max-heap. Then swap the maximum with the last item, shrink the heap by one and repair it. The sorted part grows from the right in the same array.
 use: Guaranteed O(n log n) with O(1) extra space | You want to understand heapify
@@ -139,7 +144,7 @@ time: O(n log n) | n removals at O(log n) each. Building the heap is only O(n).
 space: O(1) | In place. Not stable.
 ds: nums Max-heap (array)
 trap: Build from the last parent down to index 0. Starting at the top does not produce a heap.
-also: 215 Kth Largest Element; 1046 Last Stone Weight; 703 Kth Largest Element in a Stream
+also: 912 Sort an Array; 215 Kth Largest Element; 1046 Last Stone Weight; 703 Kth Largest Element in a Stream
 in: nums=[4,10,3,5,1,8] => [1,3,4,5,8,10]
 vars: -nums i end size child
 view: heapTree('as a tree',nums,{c:k=>k>=T.end?'ok':k===i?'on':k===child?'cmp':''}), row('nums',nums,{flip:true,c:k=>k>=T.end?'ok':k===i?'on':k===child?'cmp':''})
@@ -167,6 +172,7 @@ function heapSort(nums: number[]): number[] {
   return nums;   //< Sorted in place.
 }
 === bucket-sort | Sorting | Bucket sort by count | 347 Top K Frequent Elements
+topics: hash-chaining, lsd-radix-sort
 naive: Count, then sort by count: O(n log n).
 idea: A count is never larger than n. So use the count as an array index: put each number in the bucket for its count and read the buckets from the high end. No comparisons are needed.
 use: The sort key is a small integer | Top K by frequency in linear time
@@ -230,7 +236,8 @@ function longestPalindrome(s: string): string {
   }
   return best;   //< The longest is "${best}".
 }
-=== kmp | Strings | KMP string matching | 28 Find the Index of the First Occurrence
+=== kmp | Strings | KMP | -
+kind: topic
 naive: Try the pattern at every position and restart after a mismatch: O(n · m).
 idea: After a mismatch, the matched part tells you what the text just contained. lps[k] is the longest proper prefix of the pattern that is also a suffix of its first k + 1 characters, so you can continue from there and never re-read the text.
 use: Find a pattern in a long text with a guaranteed linear time | Repeated structure inside a string
@@ -238,13 +245,13 @@ time: O(n + m) | j rises at most n times in total, so it can fall at most n time
 space: O(m) | The lps table.
 ds: lps Array
 trap: On a mismatch with j > 0, set j = lps[j − 1] and keep i where it is.
-also: 459 Repeated Substring Pattern; 214 Shortest Palindrome; 1392 Longest Happy Prefix
+also: 28 Find the Index of the First Occurrence; 459 Repeated Substring Pattern; 214 Shortest Palindrome; 1392 Longest Happy Prefix
 in: text="ababcababd"; pattern="ababd" => 5
 in: text="aaab"; pattern="ac" => -1
 check: pattern.length>0 || 'The pattern cannot be empty'
 vars: -text -pattern i j len lps
 view: len===undefined?row('text',text,{p:{i},c:x=>x===i?(text[i]===pattern[j]?'on':'bad'):between(x,i-j,i-1)?'ok':''}):'', row('pattern',pattern,{p:len===undefined?{j}:{i,len},c:x=>len===undefined?(x===j?(text[i]===pattern[j]?'on':'bad'):x<j?'ok':''):(x===i?'on':x===len?'cmp':'')}), row('lps',lps)
-call: strStr(text, pattern)
+call: kmpSearch(text, pattern)
 code:
 function buildLps(pattern: string): number[] {
   const lps: number[] = new Array(pattern.length).fill(0);
@@ -259,7 +266,7 @@ function buildLps(pattern: string): number[] {
   return lps;
 }
 
-function strStr(text: string, pattern: string): number {
+function kmpSearch(text: string, pattern: string): number {
   const lps = buildLps(pattern);
   let j = 0; // characters of the pattern matched
   for (let i = 0; i < text.length; i++) {   //@ text[${i}] = "${text[i]}" against pattern[${j}] = "${pattern[j]}".
@@ -273,7 +280,8 @@ function strStr(text: string, pattern: string): number {
   }
   return -1;   //< The pattern does not occur.
 }
-=== rolling-hash | Strings | Rolling hash (Rabin-Karp) | 187 Repeated DNA Sequences
+=== rolling-hash | Strings | Rolling hash | 187 Repeated DNA Sequences
+topics: rabin-karp
 naive: Store every substring of length k in a set: O(n · k) time and space.
 idea: Treat a window of k letters as a number. Sliding by one removes the leading digit and appends a new one, both in O(1), so each window costs O(1) instead of O(k).
 use: Compare many substrings of the same length | Duplicate substrings, or matching several patterns
@@ -385,7 +393,8 @@ function subsets(nums: number[]): number[][] {
   }
   return out;   //< ${out.length} subsets.
 }
-=== sieve | Bits and math | Sieve of Eratosthenes | 204 Count Primes
+=== sieve | Bits and math | Sieve of Eratosthenes | -
+kind: topic
 naive: Test each number by trial division: O(n√n).
 idea: Do not test numbers, cross them out. Each prime removes its multiples; whatever is never crossed out is prime.
 use: All primes below n | Smallest prime factor for many numbers
@@ -393,15 +402,15 @@ time: O(n log log n) | Close to linear in practice.
 space: O(n) | One flag per number.
 ds: isPrime Array
 trap: Start crossing at p · p. Smaller multiples already have a smaller prime factor.
-also: 279 Perfect Squares; 1175 Prime Arrangements; 2523 Closest Prime Numbers in Range
-in: n=30 => 10
-in: n=2 => 0
+also: 204 Count Primes; 279 Perfect Squares; 1175 Prime Arrangements; 2523 Closest Prime Numbers in Range
+in: n=30 => [2,3,5,7,11,13,17,19,23,29]
+in: n=2 => []
 check: n>=0&&n<=60 || 'n from 0 to 60'
 vars: n p m isPrime
 view: isPrime?grid('isPrime',Array.from({length:Math.ceil(n/10)},(_,r)=>Array.from({length:Math.min(10,n-r*10)},(_,c)=>r*10+c)),{c:(r,c)=>{const v=r*10+c;return v===m?'bad':v===p?'on':!isPrime[v]?'dim':T.end||v<p?'ok':''},note:'grey = crossed out'}):''
-call: countPrimes(n)
+call: primesBelow(n)
 code:
-function countPrimes(n: number): number {
+function primesBelow(n: number): number[] {
   const isPrime: boolean[] = new Array(n).fill(true);
   isPrime[0] = false;
   isPrime[1] = false;   //@ 0 and 1 are not prime. Assume the rest are.
@@ -411,33 +420,36 @@ function countPrimes(n: number): number {
       isPrime[m] = false;   //@ ${m} = ${p} × ${m / p}. Cross it out.
     }
   }   //! T.end = 1;
-  return isPrime.slice(0, n).filter(Boolean).length;   //< ${isPrime.slice(0, n).filter(Boolean).length} prime(s) below ${n}.
+  const primes: number[] = [];
+  for (let v = 2; v < n; v++) if (isPrime[v]) primes.push(v);
+  return primes;   //< Found ${primes.length} prime(s) below ${n}.
 }
-=== fast-power | Bits and math | Fast exponentiation | 50 Pow(x, n)
+=== fast-power | Bits and math | Fast exponentiation | -
+kind: topic
 naive: Multiply n times: O(n).
 idea: Squaring doubles the exponent: x → x² → x⁴ → x⁸. The binary digits of n say which of these to multiply together, for example 13 = 8 + 4 + 1.
 use: Large powers, often modulo a number | Any repeated step you can combine with itself, such as matrix powers for Fibonacci
 time: O(log n) | One round per binary digit of n.
 space: O(1) | Three numbers.
 trap: For a negative n use 1/x and −n. Halve with Math.floor, since >> breaks above 2³¹ − 1.
-also: 69 Sqrt(x); 372 Super Pow; 509 Fibonacci Number
+also: 50 Pow(x, n); 69 Sqrt(x); 372 Super Pow; 509 Fibonacci Number
 in: x=3; n=13 => 1594323
 in: x=2; n=-3 => 0.125
 check: Math.abs(n)<=60&&Math.abs(x)<=10 || 'x up to 10 and n between −60 and 60'
-vars: x n power exponent result
+vars: x n factor exponent result
 view: bits('exponent',exponent||0,8,{c:b=>b===7?'on':((exponent||0)>>(7-b))&1?'win':''})
-call: myPow(x, n)
+call: power(x, n)
 code:
-function myPow(x: number, n: number): number {
-  let power = n < 0 ? 1 / x : x;
+function power(x: number, n: number): number {
+  let factor = n < 0 ? 1 / x : x;
   let exponent = Math.abs(n);
   let result = 1;   //@ ${exponent} in binary is ${exponent.toString(2)}.
   while (exponent > 0) {
     if (exponent % 2 === 1) {
-      result *= power;   //@ The last binary digit is 1: multiply the result by ${fmt(power)}. result = ${fmt(result)}.
+      result *= factor;   //@ The last binary digit is 1: multiply the result by ${fmt(factor)}. result = ${fmt(result)}.
     }
-    power *= power;
-    exponent = Math.floor(exponent / 2);   //@ Square the power to ${fmt(power)} and drop the last digit. ${exponent} remains.
+    factor *= factor;
+    exponent = Math.floor(exponent / 2);   //@ Square the factor to ${fmt(factor)} and drop the last digit. ${exponent} remains.
   }
   return result;   //< ${x} to the power ${n} is ${fmt(result)}.
 }

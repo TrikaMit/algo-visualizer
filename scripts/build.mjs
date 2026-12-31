@@ -2,7 +2,7 @@ import fs from 'fs';
 import ts from 'typescript';
 process.chdir(new URL('..', import.meta.url).pathname);
 const js = s => ts.transpileModule(s, { compilerOptions: { target: 'ES2022', module: 'None', useDefineForClassFields: true, alwaysStrict: false, removeComments: true } }).outputText.replace(/^"use strict";\n/, '').trim();
-const files = ['1-arrays', '2-structures', '3-graphs-dp', '4-sorting-bits'];
+const files = ['1-arrays', '2-structures', '3-graphs-dp', '4-sorting-bits', '5-foundations'];
 const helpersTs = fs.readFileSync('src/helpers.ts', 'utf8').trim();
 const H = Object.fromEntries(helpersTs.split(/^\/\/ @/m).flatMap((part, i) => i ? [[part.split('\n')[0].trim(), part.slice(part.indexOf('\n')).trim()]] : part.split(/\n(?=class )/).map(c => [c.match(/class (\w+)/)[1], c.trim()])));
 const q = JSON.stringify, ind = (s, n) => s.replace(/^(?=.)/gm, ' '.repeat(n));
@@ -35,6 +35,34 @@ for (const f of files) for (const block of fs.readFileSync(`src/${f}.txt`, 'utf8
   for (const n of ['ListNode', 'TreeNode']) if (new RegExp('\\b' + n + '\\b').test(a.code)) uses.unshift(n);
   a.uses = uses; all.push(a);
 }
+const GROUPS = ['Arrays', 'Hashing', 'Two pointers', 'Sliding window', 'Binary search', 'Stacks and queues', 'Linked lists', 'Trees', 'Heaps', 'Intervals and greedy', 'Graphs', 'Backtracking', 'Dynamic programming', 'Sorting', 'Strings', 'Bits and math'];
+// Learning order of the topics
+const ORDER = `
+dynamic-array kadane dutch-flag
+hash-chaining linear-probing quadratic-probing double-hashing bloom-filter
+binary-search circular-deque
+linked-list fast-slow skip-list
+tree-traversals tree-bfs bst-insert bst-remove avl-insert avl-delete two-four-insert two-four-remove red-black-insert trie
+heap-operations build-heap
+graph-representations graph-dfs graph-bfs topological-sort dfs-cycle dijkstra a-star bellman-ford-full floyd-warshall prim kruskal union-find
+longest-common-subsequence knapsack
+bubble-sort cocktail-sort selection-sort insertion-sort merge-sort quick-sort-hoare quick-sort quickselect heap-sort lsd-radix-sort
+kmp boyer-moore rabin-karp
+sieve fast-power
+`.trim().split(/\s+/);
+const ids = new Set(all.map(a => a.id));
+for (const a of all) {
+  a.kind ||= 'example';
+  a.topicIds = (a.topics || '').split(', ').filter(Boolean);
+  if (!GROUPS.includes(a.group)) throw Error(`${a.id}: unknown group ${a.group}`);
+  if (!['topic', 'example'].includes(a.kind)) throw Error(`${a.id}: kind must be topic or example`);
+  if ((a.kind === 'example') !== (a.lc !== '-')) throw Error(`${a.id}: an example needs a LeetCode problem, a topic must not have one`);
+  if ((a.kind === 'topic') !== ORDER.includes(a.id)) throw Error(`${a.id}: list every topic, and only topics, in ORDER`);
+  for (const t of a.topicIds) if (!ids.has(t)) throw Error(`${a.id}: unknown topic ${t}`);
+}
+if (ids.size !== all.length) throw Error('duplicate id');
+// Groups in reading order; inside a group, topics come before examples
+all.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || (a.kind === 'example') - (b.kind === 'example') || ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 const two = s => { const i = s.indexOf(' | '); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 3)]; };
 let out = `/* Each entry: "code" is the TypeScript shown on the page. "run" is the same code with types removed and $() calls added.
    $(line, note, variables) records one step, so the highlighted line is the line that really ran. */
@@ -44,7 +72,7 @@ const ALGOS = [\n`;
 for (const a of all) {
   const argn = Object.keys(a.inputs[0].args).join(', ');
   out += `{
-  id: ${q(a.id)}, group: ${q(a.group)}, name: ${q(a.name)}, lc: ${q(a.lc)},
+  id: ${q(a.id)}, kind: ${q(a.kind)}, topics: ${q(a.topicIds)}, group: ${q(a.group)}, name: ${q(a.name)}, lc: ${q(a.lc)},
   naive: ${q(a.naive)},
   idea: ${q(a.idea)},
   use: ${q(a.use.split(' | '))},
