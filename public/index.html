@@ -80,6 +80,9 @@ button{cursor:pointer}
 .tag.topic{background:var(--ink);color:var(--bg)}
 .tag.example{border:2px solid var(--cmp-ink);color:var(--cmp-ink);padding:1px 9px}
 #why a{color:var(--cmp-ink)}
+#sheetlink{display:flex;align-items:center;min-height:44px;margin-top:10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:600}
+#sheetlink:hover{background:var(--hover)}
+#sheetlink[aria-current]{background:var(--on);border-color:var(--on);color:var(--night)}
 #list a{display:block;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.3}
 #list a:hover{background:var(--hover)}
 #list a[aria-current]{background:var(--on);color:var(--night);font-weight:600}
@@ -105,11 +108,66 @@ main{padding:20px clamp(16px,2.4vw,36px) 48px}
   <div id="kinds" role="group" aria-label="Show">
     <button data-k="" aria-pressed="true">All</button><button data-k="topic" aria-pressed="false">Topics</button><button data-k="example" aria-pressed="false">LeetCode</button>
   </div>
+  <a id="sheetlink" href="#cheat-sheet">Complexity cheat sheet</a>
   <div id="list"></div>
 </nav>
 <main>
   <button id="menu" class="btn" aria-expanded="false">All topics and examples</button>
   <button class="theme"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="sun" d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 1.5v1.8M10 16.7v1.8M1.5 10h1.8M16.7 10h1.8M4 4l1.3 1.3M14.7 14.7L16 16M4 16l1.3-1.3M14.7 5.3L16 4"/><path class="moon" d="M17 11.8A7.2 7.2 0 0 1 8.2 3 7.2 7.2 0 1 0 17 11.8z"/></svg></button>
+<style>
+main:not(.sheet)>#sheet,main.sheet>:not(#sheet,#menu,.theme){display:none}
+#sheet h1{font-size:clamp(28px,3vw,38px)}
+#sheet>p{color:var(--soft);max-width:76ch;margin-top:8px}
+#tables{columns:3 340px;column-gap:28px;margin-top:4px}
+#tables section{break-inside:avoid;padding-top:22px}
+#tables .full{column-span:all}
+#tables h2{font-size:20px}
+#tables section>p{font-size:14px;color:var(--soft)}
+#tables table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}
+#tables :is(th,td){text-align:left;vertical-align:top;font-weight:400;padding:6px 12px 6px 0;border-top:1px solid var(--line)}
+#tables :is(th,td):last-child{padding-right:0}
+#tables thead th{border:0;color:var(--soft);font-size:13px;vertical-align:bottom}
+#tables tbody th{font-weight:500}
+#tables .full tbody th{width:32%}
+#tables small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+#tables td div{white-space:nowrap}
+#tables a{color:var(--cmp-ink)}
+#tables b{font:600 13px/1.35 var(--mono);white-space:nowrap}
+@media(max-width:720px){#tables .full table{min-width:520px}#tables .full:first-child table{min-width:880px}}
+/* Prints on one landscape sheet, black on white in either theme */
+@page sheet{size:landscape;margin:7mm}
+@media print{
+body:has(main.sheet){background:#fff}
+body:has(main.sheet) :is(#side,#menu,.theme){display:none!important}
+body:has(main.sheet) #app{display:block;min-height:0}
+main.sheet{padding:0}
+#sheet{page:sheet;--ink:#000;--soft:#333;--line:#aaa;--cmp-ink:#000;color:#000}
+#sheet h1{font-size:12pt}
+#sheet>p{font-size:6.5pt;line-height:1.25;margin-top:1pt;max-width:none}
+#tables{columns:4;column-gap:10pt;margin:0}
+#tables section{padding-top:4pt}
+#tables h2{font-size:8pt}
+#tables section>p{font-size:6pt}
+#tables table,#tables .full table,#tables .full:first-child table{font-size:6.2pt;line-height:1.15;min-width:0}
+#tables :is(th,td){padding:1pt 5pt 1pt 0}
+#tables :is(small,thead th){font-size:5.6pt}
+#tables .full:not(:first-child){column-span:none}
+#tables .full:not(:first-child) tbody th{width:auto}
+#tables .full:not(:first-child) :is(th,td){padding-right:3pt}
+#tables .full:not(:first-child) td div{white-space:normal}
+#tables .full:first-child small{display:inline;margin-left:4pt}
+#tables .full:first-child tbody th{width:44%}
+#tables b{font-size:5.8pt;line-height:1.15}
+#tables a{text-decoration:none}
+#tables .wide{overflow:visible}
+}
+</style>
+  <article id="sheet">
+    <h1>Complexity cheat sheet</h1>
+    <p>Every cost is the worst case unless it says average. A star (*) means amortized: the worst case averaged over a run of operations, because a single one can cost more. Where interviews usually expect the average, as with hash maps and quicksort, both are shown.</p>
+    <p>Space for a data structure is its total size. Space for an algorithm is the extra memory it needs, including the call stack but not the input or the output. Graph algorithms assume an adjacency list, so their entries can show more if they build that list first. An adaptive sort runs faster when the input is already nearly sorted.</p>
+    <div id="tables"></div>
+  </article>
   <header id="top">
     <div><span id="tag" class="tag"></span><h1 id="name">Loading…</h1><p id="prob"></p></div>
     <div class="cost"><div>Time<b id="time"></b></div><div>Space<b id="space"></b></div></div>
@@ -269,6 +327,7 @@ svg .ptr{fill:var(--on-ink);font-size:14px}
 </div>
 <script src="viz.js"></script>
 <script src="algos.js"></script>
+<script src="sheet.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -312,8 +371,18 @@ function menu() {
 }
 function drawer(open) { $('side').classList.toggle('open', open); $('menu').setAttribute('aria-expanded', open); if (open) $('q').focus(); }
 
+/* The cheat sheet replaces the entry. No entry is current while it shows. */
+const SHEET_ID = 'cheat-sheet', page = document.querySelector('main');
+function openSheet() {
+  algo = undefined;
+  if (!$('tables').innerHTML) $('tables').innerHTML = sheetHtml();
+  page.classList.add('sheet'); $('sheetlink').setAttribute('aria-current', 'page');
+  menu(); drawer(false);
+}
 function open(id, keep) {
   stop();
+  if (id === SHEET_ID) return openSheet();
+  page.classList.remove('sheet'); $('sheetlink').removeAttribute('aria-current');
   algo = ALGOS.find(a => a.id === id) || ALGOS.find(a => a.id === load('last')) || ALGOS.find(a => a.id === 'two-pointers');
   save('last', algo.id);
   const topic = algo.kind === 'topic', t = label(algo);
@@ -432,6 +501,7 @@ $('q').oninput = menu;
 $('kinds').onclick = e => { const b = e.target.closest('button'); if (b) { kind = b.dataset.k; save('kind', kind); menu(); } };
 $('menu').onclick = () => drawer(true);
 $('shut').onclick = () => { drawer(false); $('menu').focus(); };
+$('sheetlink').onclick = () => drawer(false);
 $('list').onclick = e => { if (e.target.closest('a[aria-current]')) drawer(false); };
 document.addEventListener('pointerdown', e => { if ($('side').classList.contains('open') && !e.target.closest('#side,#menu')) drawer(false); });
 $('lines').onclick = e => {
@@ -449,6 +519,7 @@ $('try').onchange = e => { if (e.target.id !== 'ex') { $('ex').value = 'own'; re
 $('try').onsubmit = e => { e.preventDefault(); let v; try { v = read(); } catch (x) { $('err').textContent = x.message; return; } run(v); };
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') return drawer(false);
+  if (!algo) return;
   if (e.target.closest('input:not([type=range]),select,summary') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); go(at + 1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); go(at - 1); }
@@ -458,9 +529,9 @@ addEventListener('hashchange', () => { open(location.hash.slice(1)); scrollTo(0,
 if (['topic', 'example'].includes(load('kind'))) kind = load('kind');
 if (load('rate')) $('rate').value = load('rate');
 if (!$('rate').value) $('rate').value = '1';
-const start = d => { if (d && d.id && ALGOS.some(a => a.id === d.id)) { open(d.id, d.input); if (d.at) show(d.at, true); } else open(location.hash.slice(1)); };
+const start = d => { if (d && d.id === SHEET_ID) open(SHEET_ID); else if (d && d.id && ALGOS.some(a => a.id === d.id)) { open(d.id, d.input); if (d.at) show(d.at, true); } else open(location.hash.slice(1)); };
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ id: algo.id, input, at }));
+if (hot && hot.snapshot) hot.snapshot(() => algo ? { id: algo.id, input, at } : { id: SHEET_ID });
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 }
 </script>

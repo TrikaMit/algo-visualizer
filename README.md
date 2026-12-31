@@ -23,6 +23,7 @@ To deploy on every push, connect the repo in the Cloudflare dashboard and set th
 - `src/helpers.ts`: shared classes such as `MinHeap` and `UnionFind`
 - `scripts/build.mjs`: turns `src/` into `public/algos.js` (generated, not committed)
 - `public/viz.js`: drawing helpers and the step recorder
+- `public/sheet.js`: the complexity cheat sheet, shown at `#cheat-sheet`
 - `public/index.html`: the page
 
 ## Topics and examples
@@ -32,7 +33,7 @@ Every entry is one of two kinds:
 - **Topic**: an algorithm, data structure or technique, such as Dijkstra's algorithm. Add `kind: topic`, use `-` as the LeetCode problem, and add its id to `ORDER` in `scripts/build.mjs`.
 - **Example**: a LeetCode problem. `topics:` lists the ids of the topics it builds on, and the page links them both ways.
 
-The build stops if an entry breaks these rules.
+The build stops if an entry breaks these rules. Every topic also needs a link in `public/sheet.js`, or `npm test` fails.
 
 ## Entry format
 
