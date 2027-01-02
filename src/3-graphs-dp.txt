@@ -217,10 +217,10 @@ function hasCycle(n: number, edges: number[][]): boolean {
 }
 === union-find | Graphs | Union-Find (disjoint sets) | -
 kind: topic
-naive: Before adding each edge, run a DFS to see if its ends are already connected: O(n²).
-idea: Each group is a tree and its root is the group's name. Two nodes are connected exactly when they have the same root. Joining two groups changes one pointer.
+naive: Before adding each edge, run a DFS from one end to check whether the other end is already reachable. Each DFS costs O(V + E), so the total is O(E · (V + E)).
+idea: Each group is stored as a tree. Every node has a parent pointer, and the root (a node that points to itself) names its group. To check whether two nodes are connected, follow parent pointers from each to its root and compare the roots. To merge two groups, point one root at the other. That changes one pointer.
 use: Connections are added over time | Count components, or find the edge that closes a cycle in an undirected graph
-time: O(n · α(n)) | α(n) is below 5 for any realistic n, so each find is close to O(1). That needs both path compression and union by size.
+time: O(α(n)) per operation, amortized | Union by size alone gives O(log n) per find, because a node only moves one level deeper when its group at least doubles in size, so depth never exceeds log₂ n. Path compression also flattens every path it walks, so later finds get cheaper. Tarjan (1975) proved that with both techniques, the average cost per operation is O(α(n)). α(n) is the inverse Ackermann function: the smallest k where A(k, k) ≥ n. A(1,1) = 3, A(2,2) = 7, A(3,3) = 61, and A(4,4) is far larger than the number of atoms in the universe. So α(n) ≤ 4 for any n you could store. The full counting argument is in CLRS, chapter 21.
 space: O(n) | Two arrays.
 ds: parent Disjoint sets (array)
 trap: Compare roots, not parents. Two nodes in the same group can have different parents.
